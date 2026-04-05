@@ -25,7 +25,7 @@ uv pip install --system vllm==0.6.6.post1
 # Install HuggingFace ecosystem
 uv pip install --system transformers==4.47.0 huggingface_hub==0.27.1 accelerate==1.2.1
 
-# Install the RLM library from the cloned repo
+# Install the RLM library from the cloned repo (workspace mounted at /home/user)
 uv pip install --system /home/user/method/rlm_repo
 
 # Install other dependencies
