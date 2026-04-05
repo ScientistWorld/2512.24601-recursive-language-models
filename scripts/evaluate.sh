@@ -10,15 +10,15 @@
 #
 # OUTPUT CONTRACT: This script MUST write scoring/scores.json containing
 # a JSON dict nested by experiment, e.g.:
-#   {"imagenet_classification": {"top1_accuracy": 82.1, "top5_accuracy": 94.8}}
+#   {"sniah_retrieval": {"rlm_local": {"accuracy": 20.0}, "base_local": {"accuracy": 5.0}}}
 # Experiment and metric names must match the keys in scoring/reference.json.
 # This file is read by the system for automated comparison.
 #
-# Example usage:
-#   ./evaluate.sh <method_and_run_name>                             # evaluate with defaults
-#   ./evaluate.sh <method_and_run_name> checkpoints/epoch_10.pt     # evaluate a specific checkpoint
+# Usage:
+#   bash scripts/evaluate.sh                                    # evaluate with defaults
+#   bash scripts/evaluate.sh /path/to/checkpoints/               # specify results dir
 #
-# Called from run.sh after training, or independently.
+# Called from run.sh after experiments, or independently.
 
 set -e
 
@@ -26,5 +26,15 @@ cd /home/user
 
 mkdir -p scoring
 
-# TODO: implement evaluation using code in eval/
-# Must write scoring/scores.json at the end
+# Default: use checkpoints/ directory
+RESULTS_DIR="${1:-/home/user/checkpoints}"
+
+echo "=== Evaluating results from $RESULTS_DIR ==="
+echo ""
+
+# Run the evaluation driver
+python eval/evaluate.py --results-dir "$RESULTS_DIR"
+
+echo ""
+echo "=== Evaluation complete ==="
+echo "Results written to scoring/scores.json"

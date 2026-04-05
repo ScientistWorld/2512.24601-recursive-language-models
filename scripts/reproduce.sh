@@ -10,15 +10,26 @@
 #   - Data and models are downloaded (via scripts/download.sh)
 #   - Working directory is /home/user
 #
-# This is the "gold standard" reproduction — 
-# You do not need to run this, but keep this in good shape
-# so other agents can easily run a full loop of reproduction and get the paper's numbers.
+# This is the "gold standard" reproduction.
+# Run: bash scripts/reproduce.sh
 
 set -e
 
 cd /home/user
 
-# TODO: implement full reproduction pipeline
-# e.g.:
-#   bash scripts/baseline.sh
-#   bash scripts/method.sh
+echo "=================================================="
+echo "RLM Paper Reproduction - End-to-End"
+echo "=================================================="
+echo ""
+echo "Step 1: Generate datasets..."
+python data/generate.py
+echo ""
+echo "Step 2: Run baseline (direct model calls)..."
+bash scripts/baseline.sh
+echo ""
+echo "Step 3: Run RLM method..."
+bash scripts/method.sh
+echo ""
+echo "=================================================="
+echo "Reproduction complete!"
+echo "=================================================="

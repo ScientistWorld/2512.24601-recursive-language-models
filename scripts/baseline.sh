@@ -1,20 +1,28 @@
 #!/bin/bash
-# Run a baseline method from the paper.
+# Run baseline (direct model calls without RLM scaffolding).
 #
-# Baselines are simple reference methods the paper compares against. 
-# Implement this only if applicable, i.e. the paper has baselines.
-# You do not need to implement all baselines to begin — 
-# just enough to validate that the evaluation pipeline works 
-# and provide a reference point. You can decide to expand more baselines later.
-# Each baseline must be actually run and scored through evaluate.sh
-# so the numbers are verified, not self-reported.
-# You can decide what this baseline script should do yourself.
+# The baseline is a direct LLM call with the full context in the prompt.
+# This represents the "Base Model" row in the paper's Table 1.
+# Baseline performance is expected to be very low on long-context tasks.
 #
 # Usage:
-#   bash scripts/baseline.sh <name>
+#   bash scripts/baseline.sh
 
 set -e
 
 cd /home/user
 
-# TODO: run baseline
+echo "=== Running Baseline Method ==="
+
+# Run baseline experiments
+python method/run_rlm.py \
+    --dataset all \
+    --method baseline \
+    --skip-server-start
+
+echo ""
+echo "=== Running evaluation ==="
+bash scripts/evaluate.sh
+
+echo ""
+echo "=== Baseline complete ==="

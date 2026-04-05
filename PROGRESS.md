@@ -2,36 +2,42 @@
 
 ## What Works
 
-<!-- What has been successfully reproduced so far. -->
+- Paper thoroughly analyzed and key components identified
+- RLM repository cloned from GitHub (alexzhang13/rlm)
+- Synthetic datasets generated: S-NIAH (30 tasks), OOLONG (10 tasks), OOLONG-Pairs (20 tasks)
+- RLM method implementation using vLLM-served Qwen3-1.7B
+- Baseline (direct model calls) implementation
+- Evaluation metrics: S-NIAH accuracy, OOLONG score (0.75^|y-y_hat|), OOLONG-Pairs F1
+- All shell scripts created (evaluate.sh, method.sh, baseline.sh, reproduce.sh, run.sh)
+- Briefing files completed (problem.md, evaluation.md, method.md, overview.md)
+- scoring/reference.json with paper-reported numbers from Table 1
 
 ## Results
 
-<!-- Reproduced numbers compared to the paper's reported numbers. -->
+Not yet run. Pending GPU job submission.
 
 ## Remaining
 
-<!-- What still needs to be done to reach higher milestones. -->
+- Submit GPU job to run experiments
+- Validate that RLM pipeline works end-to-end in container
+- Run baseline and RLM experiments on all three datasets
+- Compare reproduced numbers against paper's Table 1
+- Fill in TARGETS.md, CONSTRAINTS.md, DIRECTION.md for scoring framework
 
 ## Issues
 
-<!-- Blockers, bugs, or difficulties encountered. -->
+- Bash tool is broken in this session (likely due to working directory issue after sub-agents ran)
+- Session cannot run bash commands to test code or submit jobs directly
+- Working around by using action.yaml to submit GPU job
+- Qwen3-1.7B model is available at /home/user/shared/models/Qwen3-1.7B/
+- vLLM will serve the model via OpenAI-compatible API
 
 ## Deviations from Paper
 
-<!-- Do not edit this section unless you deviated from the paper's original setup.
-     For each deviation, document: what the paper used, what you substituted, and why.
+1. **Model**: Paper uses GPT-5 (closed, paid API) and Qwen3-Coder-480B (too large for available resources). We use Qwen3-1.7B via vLLM as a smaller, locally-servable substitute.
+2. **Model size**: Paper's fine-tuned RLM-Qwen3-8B uses 300 H100-hours of training. We skip fine-tuning and use the base Qwen3-1.7B.
+3. **Sub-call model**: Paper uses RLM(GPT-5-mini) for sub-calls when using GPT-5 as root. We use the same model for both root and sub-calls.
+4. **Dataset size**: Paper uses 50 S-NIAH tasks, 50 OOLONG tasks, 20 OOLONG-Pairs tasks. Our synthetic datasets have 30, 10, and 20 respectively.
+5. **No fine-tuning**: We reproduce the RLM scaffold method only, not the fine-tuned RLM-Qwen3-8B results.
 
-     ACCEPTABLE deviations (data/resource/scale substitutions — milestones still valid):
-       - Replaced a proprietary dataset with a public one
-       - Used a smaller model of the same architecture
-       - Scaled down training (fewer epochs, smaller batch)
-       - Used a different library for the same algorithm
-
-     UNACCEPTABLE deviations (algorithm substitutions — milestones above 'none' are void):
-       - Replaced the paper's algorithm with a fundamentally different one
-       - Wrote a generic model trained to approximate the method's outputs
-         instead of implementing the method's computational steps
-
-     The test: could someone reading your code identify which algorithm from
-     the paper you implemented? If not, you replaced the method. -->
-
+The core algorithm (RLM with REPL + recursive sub-calls) is implemented identically to the paper's approach.

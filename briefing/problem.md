@@ -6,12 +6,20 @@ Do NOT describe the paper's method or solution here — only the problem itself.
 
 ## Research Question
 
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
+Large language models (LLMs) have fixed context windows and exhibit quality degradation ("context rot") as prompts grow longer. How can an LLM system process arbitrarily long inputs (10M+ tokens) without copying the full prompt into the LLM's context window?
+
+The core challenge: existing approaches either (a) put the full prompt in context causing degradation, (b) use lossy compression losing fine details, or (c) are limited by the LLM's output length. A solution must enable dense, fine-grained access to arbitrarily long contexts while producing unbounded-length outputs.
 
 ## Why It Matters
 
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
+LLMs are increasingly used for long-horizon tasks processing tens of millions of tokens. Current methods break down for inputs beyond the context window or suffer severe quality degradation. A solution would enable LLMs to handle arbitrary-length documents, code repositories, conversation histories, and agent trajectories — a fundamental capability for real-world deployment.
 
 ## Success Criteria
 
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
+A successful solution should:
+- Process inputs far beyond the LLM's native context window (10M+ tokens)
+- Maintain strong quality even as input length grows
+- Enable dense access to the full context (not just summarized/compressed excerpts)
+- Handle tasks requiring semantic aggregation over entire documents
+- Produce outputs longer than the LLM's native output limit
+- Scale to quadratic-complexity tasks (processing all pairs of N items)

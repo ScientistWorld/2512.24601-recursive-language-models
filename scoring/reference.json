@@ -1,0 +1,56 @@
+{
+  "experiments": {
+    "sniah_retrieval": {
+      "description": "S-NIAH (Single Needle-in-a-Haystack): Find a specific hidden fact in a large corpus of unrelated text. Information sought scales O(1) with input length. Results from paper Table 1 (Qwen3-8B).",
+      "weight": 0.25,
+      "primary_metric": "accuracy",
+      "metrics": {
+        "accuracy": {"higher_is_better": true, "coefficient": 1.0}
+      },
+      "results": {
+        "qwen3_8b_base":        {"type": "baseline",  "accuracy": 4.0},
+        "qwen3_8b_rlm":         {"type": "proposed",  "accuracy": 26.0},
+        "qwen3_8b_rlm_finetuned": {"type": "proposed", "accuracy": 32.0}
+      }
+    },
+    "oolong_aggregation": {
+      "description": "OOLONG (trec_coarse split): Long reasoning benchmark requiring semantic transformation of input chunks then aggregation. ~131K tokens. Linear O(N) processing complexity. Results from paper Table 1 (Qwen3-8B).",
+      "weight": 0.35,
+      "primary_metric": "accuracy",
+      "metrics": {
+        "accuracy": {"higher_is_better": true, "coefficient": 1.0}
+      },
+      "results": {
+        "qwen3_8b_base":        {"type": "baseline",  "accuracy": 0.0},
+        "qwen3_8b_rlm":         {"type": "proposed",  "accuracy": 24.0},
+        "qwen3_8b_rlm_finetuned": {"type": "proposed", "accuracy": 32.0}
+      }
+    },
+    "oolong_pairs": {
+      "description": "OOLONG-Pairs: Quadratic-complexity task requiring pairwise aggregation of all entries. ~32K tokens. O(N^2) processing complexity. Results from paper Table 1 (Qwen3-8B).",
+      "weight": 0.25,
+      "primary_metric": "f1",
+      "metrics": {
+        "f1": {"higher_is_better": true, "coefficient": 1.0}
+      },
+      "results": {
+        "qwen3_8b_base":        {"type": "baseline",  "f1": 0.1},
+        "qwen3_8b_rlm":         {"type": "proposed",  "f1": 4.3},
+        "qwen3_8b_rlm_finetuned": {"type": "proposed", "f1": 5.2}
+      }
+    },
+    "browsecomp": {
+      "description": "BrowseComp-Plus (1K documents): Multi-hop QA requiring reasoning over 1000 documents. 6M-11M tokens. Results from paper Table 1 (Qwen3-8B).",
+      "weight": 0.15,
+      "primary_metric": "accuracy",
+      "metrics": {
+        "accuracy": {"higher_is_better": true, "coefficient": 1.0}
+      },
+      "results": {
+        "qwen3_8b_base":        {"type": "baseline",  "accuracy": 0.0},
+        "qwen3_8b_rlm":         {"type": "proposed",  "accuracy": 2.0},
+        "qwen3_8b_rlm_finetuned": {"type": "proposed", "accuracy": 14.0}
+      }
+    }
+  }
+}

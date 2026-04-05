@@ -1,7 +1,8 @@
 #!/bin/bash
-# Run the paper's proposed method.
+# Run the paper's proposed RLM method.
 #
-# This script trains/runs the paper's method using code in method/.
+# This script runs the RLM (Recursive Language Model) using Qwen3-1.7B
+# via vLLM on all three datasets (S-NIAH, OOLONG, OOLONG-Pairs).
 #
 # Usage:
 #   bash scripts/method.sh
@@ -10,5 +11,19 @@ set -e
 
 cd /home/user
 
-# TODO: run the paper's method
-# TODO: call scripts/evaluate.sh to score
+echo "=== Running RLM Method ==="
+
+# Run RLM experiments with conservative settings
+python method/run_rlm.py \
+    --dataset all \
+    --method rlm \
+    --max-instances 3 \
+    --max-iterations 10 \
+    --max-tokens 2048
+
+echo ""
+echo "=== Running evaluation ==="
+bash scripts/evaluate.sh
+
+echo ""
+echo "=== RLM Method complete ==="

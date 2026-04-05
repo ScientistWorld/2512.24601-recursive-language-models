@@ -27,8 +27,8 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: pending
+action: submit
 gpus: 1
 test: false
-milestone: none
-notes: ""
+milestone: method_runs
+notes: "First RLM reproduction job: run baseline and RLM on S-NIAH, OOLONG, OOLONG-Pairs datasets using Qwen3-1.7B via vLLM. Tests if the RLM pipeline works end-to-end."
