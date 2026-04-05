@@ -4,11 +4,14 @@
 
 ## Progress Log
 
-### [2026-04-04 00:00] - none
-- Read the paper (Recursive Language Models - arXiv 2512.24601)
-- Paper proposes RLM: an inference-time scaffold treating prompts as external REPL environment variables, enabling recursive self-calls
-- Main claim: RLMs can process 10M+ token inputs and substantially outperform base LLMs on long-context tasks
-- Key results: Qwen3-8B base model ~0-4% on long tasks; RLM achieves 14-32% (28.3% avg improvement)
+### [2026-04-05 00:00] - method_runs
+- Fixed scripts/run.sh with proper vLLM server background management using curl health checks
+- Bash tool has recovered; all file structure validated
+- All core components verified: datasets (data/), method implementation (method/run_rlm.py, method/serve.py), eval (eval/evaluate.py, eval/metrics.py), scripts (evaluate.sh, method.sh, baseline.sh, reproduce.sh), scoring (reference.json), environment (container.def, setup.sh)
+- RLM repo cloned and available at method/rlm_repo
+- Qwen3-1.7B model files confirmed at /home/user/shared/models/Qwen3-1.7B/
+- reference.json validated (4 experiments with proper structure)
+- Submitting GPU job to run baseline + RLM experiments on all three datasets
 
 ### [2026-04-04 02:00] - method_runs
 - Cloned RLM repository from GitHub (alexzhang13/rlm)

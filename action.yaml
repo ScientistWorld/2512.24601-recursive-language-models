@@ -30,5 +30,5 @@
 action: submit
 gpus: 1
 test: false
-milestone: method_runs
-notes: "First RLM reproduction job: run baseline and RLM on S-NIAH, OOLONG, OOLONG-Pairs datasets using Qwen3-1.7B via vLLM. Tests if the RLM pipeline works end-to-end."
+milestone: core_claim
+notes: "Run baseline + RLM on all 3 synthetic datasets (3 instances each) using Qwen3-1.7B via vLLM. Tests if RLM pipeline works end-to-end and produces meaningful results."
