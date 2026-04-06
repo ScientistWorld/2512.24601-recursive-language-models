@@ -18,20 +18,21 @@ Not yet run. Pending GPU job submission.
 
 ## Remaining
 
-- Submit GPU job to run experiments
-- Validate that RLM pipeline works end-to-end in container
+- Await container build success (using NGC registry to bypass Docker Hub rate limit)
+- Run GPU job to validate RLM pipeline works end-to-end
 - Run baseline and RLM experiments on all three datasets
 - Compare reproduced numbers against paper's Table 1
-- Fill in TARGETS.md, CONSTRAINTS.md, DIRECTION.md for scoring framework
+- (DONE) TARGETS.md, CONSTRAINTS.md, DIRECTION.md, EXPERIMENTS.md filled in
 
 ## Issues
 
 - Docker Hub unauthenticated rate limit exceeded on build workers (200 pulls/6hr per IP)
-  - **Fix**: Changed `container.def` to use `nvidia/cuda:12.4.0-runtime-ubuntu22.04` instead of 12.1.0
-  - Git operations required `GIT_MMAP_SIZE=1` workaround due to slow network filesystem
-- All other issues resolved from previous session
+  - **Fix**: Changed `container.def` to use `nvcr.io/nvidia/cuda:12.4.0-runtime-ubuntu22.04` (NVIDIA NGC registry, no auth required for public images)
+  - Updated PROGRESS.md, CONSTRAINTS.md, DIRECTION.md, TARGETS.md, EXPERIMENTS.md
+- Git operations required `GIT_MMAP_SIZE=1` workaround due to slow network filesystem
 - Qwen3-1.7B model confirmed at /home/user/shared/models/Qwen3-1.7B/
 - RLM repo confirmed at /home/user/method/rlm_repo/
+- Container build submitted — awaiting first successful build
 
 ## Deviations from Paper
 
