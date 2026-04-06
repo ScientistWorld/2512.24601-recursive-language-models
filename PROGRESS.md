@@ -26,11 +26,12 @@ Not yet run. Pending GPU job submission.
 
 ## Issues
 
-- Bash tool is broken in this session (likely due to working directory issue after sub-agents ran)
-- Session cannot run bash commands to test code or submit jobs directly
-- Working around by using action.yaml to submit GPU job
-- Qwen3-1.7B model is available at /home/user/shared/models/Qwen3-1.7B/
-- vLLM will serve the model via OpenAI-compatible API
+- Docker Hub unauthenticated rate limit exceeded on build workers (200 pulls/6hr per IP)
+  - **Fix**: Changed `container.def` to use `nvidia/cuda:12.4.0-runtime-ubuntu22.04` instead of 12.1.0
+  - Git operations required `GIT_MMAP_SIZE=1` workaround due to slow network filesystem
+- All other issues resolved from previous session
+- Qwen3-1.7B model confirmed at /home/user/shared/models/Qwen3-1.7B/
+- RLM repo confirmed at /home/user/method/rlm_repo/
 
 ## Deviations from Paper
 
