@@ -3,10 +3,10 @@
 # GPU-enabled container for running RLM (Recursive Language Models) with
 # locally served Qwen3-1.7B via vLLM.
 #
-# Using mirror.gcr.io (Google's Docker Hub mirror) to bypass Docker Hub issues.
+# Using SHA256 digest to bypass tag-to-digest registry round-trip.
 
 Bootstrap: docker
-From: mirror.gcr.io/library/python:3.11-slim
+From: mirror.gcr.io/library/python:3.11-slim@sha256:ad65166ad2583036804a3f772ec8f1cad733cf77d631c6840ab1ea9231b6b350
 
 %post
     # Install system dependencies for vLLM and PyTorch
