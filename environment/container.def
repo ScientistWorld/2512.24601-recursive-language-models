@@ -3,11 +3,10 @@
 # GPU-enabled container for running RLM (Recursive Language Models) with
 # locally served Qwen3-1.7B via vLLM.
 #
-# vLLM pip packages bundle CUDA libraries. The container just needs Python + system libs.
-# GPU nodes provide CUDA drivers; vLLM loads CUDA userspace libs at runtime.
+# Using mirror.gcr.io (Google's Docker Hub mirror) to bypass Docker Hub issues.
 
 Bootstrap: docker
-From: python:3.11-slim
+From: mirror.gcr.io/library/python:3.11-slim
 
 %post
     # Install system dependencies for vLLM and PyTorch
