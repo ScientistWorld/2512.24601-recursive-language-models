@@ -4,7 +4,7 @@
 # locally served Qwen3-1.7B via vLLM.
 
 Bootstrap: docker
-From: mirror.gcr.io/library/debian@sha256:13cb01d584d2c23f475c088c168a48f9a08f033a10460572fbfd10912ec5ba7c
+From: mirror.gcr.io/debian@sha256:13cb01d584d2c23f475c088c168a48f9a08f033a10460572fbfd10912ec5ba7c
 
 %post
     # Install Python and system dependencies
