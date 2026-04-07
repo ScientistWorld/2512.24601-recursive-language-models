@@ -4,10 +4,10 @@
 # locally served Qwen3-1.7B via vLLM.
 
 Bootstrap: docker
-From: nvidia/cuda:12.4.1-runtime-ubuntu22.04
+From: ubuntu:22.04
 
 %post
-    # Install Python and system dependencies (CUDA runtime already in base image)
+    # Install Python and system dependencies
     apt-get update && apt-get install -y --no-install-recommends \
         python3 python3-pip python3-dev \
         libomp-dev libgl1-mesa-glx libglib2.0-0 \
