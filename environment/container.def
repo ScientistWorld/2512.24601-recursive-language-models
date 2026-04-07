@@ -1,12 +1,10 @@
 # Apptainer definition file for RLM reproduction environment.
 #
-# Build:  apptainer build container.sif container.def
-#
 # GPU-enabled container for running RLM (Recursive Language Models) with
 # locally served Qwen3-1.7B via vLLM.
 
 Bootstrap: docker
-From: nvcr.io/nvidia/cuda:12.4.0-runtime-ubuntu22.04
+From: nvidia/cuda:12.4.1-runtime-ubuntu22.04
 
 %post
     # Install Python and system dependencies (CUDA runtime already in base image)
