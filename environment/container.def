@@ -3,7 +3,7 @@
 # GPU-enabled container for running RLM (Recursive Language Models) with
 # locally served Qwen3-1.7B via vLLM.
 
-Bootstrap: docker
+Bootstrap: library
 From: ubuntu:22.04
 
 %post
@@ -21,4 +21,3 @@ From: ubuntu:22.04
 %environment
     export HOME=/home/user
     export PYTHONUNBUFFERED=1
-    # Do NOT set CUDA_VISIBLE_DEVICES - Ray manages GPU allocation
