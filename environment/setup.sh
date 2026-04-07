@@ -6,7 +6,7 @@
 # job submissions without rebuilding the container.
 #
 # Put ALL pip installs here, NOT in container.def.
-# Only use container.def for the base Docker image and apt-get packages.
+# Only use container.def for the base Docker image and dnf packages.
 #
 # IMPORTANT: Install into the SYSTEM Python, not a virtual environment.
 # The overlay may be recreated on container rebuilds — a venv inside

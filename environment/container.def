@@ -4,16 +4,16 @@
 # locally served Qwen3-1.7B via vLLM.
 
 Bootstrap: docker
-From: mirror.gcr.io/debian@sha256:13cb01d584d2c23f475c088c168a48f9a08f033a10460572fbfd10912ec5ba7c
+From: registry.access.redhat.com/ubi8/ubi:latest
 
 %post
-    # Install Python and system dependencies
-    apt-get update && apt-get install -y --no-install-recommends \
-        python3 python3-pip python3-dev \
+    # Install Python and system dependencies via DNF
+    dnf install -y --setopt=install_weak_deps=False \
+        python3 python3-pip python3-devel \
         wget git sudo curl \
-        libgl1-mesa-glx libglib2.0-0 \
-        libgomp1 libomp-dev \
-        && rm -rf /var/lib/apt/lists/*
+        mesa-libGL libglvnd-glx glib2 \
+        libgomp gcc-c++ \
+        && dnf clean all
 
     # Install uv package manager
     curl -LsSf https://astral.sh/uv/install.sh | sh
