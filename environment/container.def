@@ -4,7 +4,7 @@
 # locally served Qwen3-1.7B via vLLM.
 
 Bootstrap: docker
-From: registry.access.redhat.com/ubi8/ubi:latest
+From: registry.fedoraproject.org/fedora:latest
 
 %post
     # Install Python and system dependencies via DNF
