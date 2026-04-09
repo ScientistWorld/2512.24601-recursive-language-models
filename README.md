@@ -209,6 +209,38 @@ How success is measured. Describe only the metrics, targets, and evaluation proc
 
 </details>
 
+### Iteration 2: glm-5.1
+- **Milestone**: `method_runs` | **Status**: error
+- **Working time**: 8m | **GPU**: 0.0h
+
+<details>
+<summary>Progress Log</summary>
+
+### 2026-04-08 00:34 - none (ATTEMPT 2)
+- Previous agent: Container build failed 10 times due to registry connectivity issues
+- Audit completed: Workspace code is real and complete
+  - RLM library cloned from official repo
+  - Synthetic datasets generated (S-NIAH, OOLONG, OOLONG-Pairs)
+  - Evaluation metrics implemented correctly
+  - All scripts and documentation complete
+- New approach: Switched to Fedora base image (registry.fedoraproject.org)
+  - Verified Fedora registry returns proper OCI manifests from this node
+  - Fedor auses dnf for package management
+- Awaiting container build with Fedora base image
+
+### 2026-04-07 23:50 - none (PREVIOUS AGENT - STOP)
+- Container build failed 10 consecutive times
+- All workspace code is complete: RLM implementation, datasets, evaluation, scoring
+- Infrastructure prevents container from building — no further action possible
+
+### 2026-04-05 02:15 - none
+- Initial workspace setup
+- Paper analysis completed
+- RLM repository cloned
+- Synthetic dataset generation implemented
+
+</details>
+
 
 ---
 
