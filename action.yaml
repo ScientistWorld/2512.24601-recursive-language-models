@@ -1,8 +1,8 @@
-# End-of-turn action file.
-# Edit this file before your turn ends to signal what the system should do next.
-
-action: submit
+# IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
+# Do NOT sleep, poll, or wait for jobs. The system reads this file
+# only after your turn ends. Sleeping blocks the entire pipeline.
+action: pending
 gpus: 1
 test: false
-milestone: method_runs
-notes: "Attempt 2: Run baseline + RLM on all 3 synthetic datasets (3 instances each) using Qwen3-1.7B via vLLM. Switched to Fedora base image (registry.fedoraproject.org) which returns proper OCI manifests."
+milestone: none
+notes: ""
