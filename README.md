@@ -241,6 +241,10 @@ How success is measured. Describe only the metrics, targets, and evaluation proc
 
 </details>
 
+### Iteration 1: MiniMax-M2.7
+- **Milestone**: `none` | **Status**: done
+- **GPU**: 0.0h
+
 
 ---
 
