@@ -1,21 +1,15 @@
 # Apptainer definition file for RLM reproduction environment.
 #
 # GPU-enabled container for running RLM (Recursive Language Models) with
-# locally served Qwen3-1.7B via vLLM.
+# Qwen3-1.7B via HuggingFace transformers.
 
 Bootstrap: docker
 From: python:3.12-slim-bookworm
 
 %post
-    # Install uv package manager
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-    ln -sf /root/.local/bin/uv /usr/local/bin/uv
-
-    mkdir -p /home/user/data
+    mkdir -p /home/user/data /home/user/checkpoints /home/user/logs
     chmod 755 /home/user
 
 %environment
     export HOME=/home/user
     export PYTHONUNBUFFERED=1
-    export UV_SYSTEM_PYTHON=1
-    export UV_BREAK_SYSTEM_PACKAGES=1

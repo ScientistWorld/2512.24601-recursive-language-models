@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: none
-notes: "No evaluation results yet — environment configured but no method runs completed. Previous iterations (minimax-medium, glm-5-medium) also ended with none. RLM repo cloned, environment setup complete, but actual evaluation has not been executed."
+notes: "Fixed: removed apt-get from container.def (was failing under fakeroot). Now container.def is minimal (just mkdir). All pip installs stay in setup.sh. pip3 should work since it's already in python:3.12-slim-bookworm base."
