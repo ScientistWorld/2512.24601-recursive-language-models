@@ -256,6 +256,5 @@ How success is measured. Describe only the metrics, targets, and evaluation proc
 
 **Current: none**
 
-## Progress Log
-
 ## Stop Justification
+- Completed at milestone `none`.
