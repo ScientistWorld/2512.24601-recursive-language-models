@@ -16,6 +16,9 @@
 set -e
 cd /home/user
 
+# Ensure preinstalled packages are on PYTHONPATH (fallback in case .pth didn't persist)
+export PYTHONPATH="/home/user/environment/preinstalled:$PYTHONPATH"
+
 echo "========================================"
 echo "RLM Reproduction Job (Transformers)"
 echo "========================================"

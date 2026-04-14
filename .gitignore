@@ -95,3 +95,5 @@ environment/rootfs*/
 environment/*-rootfs*
 environment/*.tar.gz
 environment/*.tar
+environment/preinstalled/
+environment/preinstalled/
