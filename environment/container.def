@@ -1,41 +1,27 @@
 # Apptainer definition for RLM reproduction environment.
 #
-# Key insight: set TMPDIR to /opt/pkgs/.tmp so ALL pip operations
-# (downloads, wheel extraction, build) use host disk, not the 64MB overlay tmpfs.
-# The SIF itself is on host disk with plenty of space.
+# Packages baked into SIF via %files — no network needed at build or runtime.
+# Pre-installed packages at /home/user/environment/preinstalled/ on the host
+# are copied directly into the container image during build.
 
 Bootstrap: docker
 From: python:3.12-slim-bookworm
 
+%files
+    # Copy pre-installed packages from host workspace into container image.
+    # This avoids network downloads and overlay tmpfs limitations.
+    /home/user/environment/preinstalled /opt/pkgs
+
 %post
     set -e
-
-    # Create package directory on host disk (SIF build location)
-    mkdir -p /opt/pkgs/.tmp /opt/pkgs/.wheels
-
-    # Redirect ALL pip temp operations to host disk — this is the critical fix.
-    # Without this, pip downloads to /tmp (64MB tmpfs) and fails on PyTorch (2GB).
-    export TMPDIR=/opt/pkgs/.tmp
-
-    # Try PyTorch with CUDA first; fall back to CPU if download fails
-    python3 -m pip install --quiet --target /opt/pkgs \
-        torch --index-url https://download.pytorch.org/whl/cu121 || \
-    python3 -m pip install --quiet --target /opt/pkgs torch
-
-    # Install transformers and utilities
-    python3 -m pip install --quiet --target /opt/pkgs \
-        transformers huggingface-hub accelerate numpy rich openai python-dotenv
 
     # Register /opt/pkgs as Python path
     mkdir -p /usr/local/lib/python3.12/dist-packages
     echo '/opt/pkgs' > /usr/local/lib/python3.12/dist-packages/pkgs.pth
 
-    # Create working directories
+    # Working directories
     mkdir -p /home/user/data /home/user/checkpoints /home/user/logs
     chmod 755 /home/user
-
-    # Cleanup temp files
-    rm -rf /opt/pkgs/.tmp /opt/pkgs/.wheels
 
 %environment
     export HOME=/home/user

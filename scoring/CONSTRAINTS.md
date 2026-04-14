@@ -1,7 +1,7 @@
 # Scientist Constraints
 
 ## Model
-The scientist must use Qwen3-1.7B (or equivalent 1-2B parameter model from the Qwen3 family) served via vLLM with the OpenAI-compatible API. The model must be served at `http://localhost:8000/v1` with model name `qwen3-1.7b`. The scientist may NOT use a larger model (e.g., Qwen3-8B, Qwen3-470B, or any model >3B parameters). The paper's contribution is the RLM scaffold methodology, not the model — using a larger model would trivially improve results without demonstrating methodology.
+The scientist must use Qwen3-1.7B (or equivalent 1-2B parameter model from the Qwen3 family) loaded via the HuggingFace transformers pipeline. The model must be loaded from `/home/user/shared/models/Qwen3-1.7B`. The scientist may NOT use a larger model (e.g., Qwen3-8B, Qwen3-470B, or any model >3B parameters). The paper's contribution is the RLM scaffold methodology, not the model — using a larger model would trivially improve results without demonstrating methodology.
 
 ## Data
 The scientist must use the provided synthetic datasets in `/home/user/data/`:
@@ -16,6 +16,6 @@ Evaluation must be run via `scripts/evaluate.sh`, which reads from `scoring/refe
 
 ## Compliance Checklist
 - [ ] Using Qwen3-1.7B (≤3B params) as the LLM — not a larger model
-- [ ] vLLM serving at http://localhost:8000/v1 with model name qwen3-1.7b
+- [ ] Model loaded via transformers AutoModelForCausalLM from /home/user/shared/models/Qwen3-1.7B
 - [ ] Datasets from /home/user/data/ only — no external benchmarks
 - [ ] Evaluation run via scripts/evaluate.sh without modification

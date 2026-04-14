@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: pending
+action: submit
 gpus: 1
 test: false
 milestone: none
-notes: ""
+notes: "Attempt 12: Bake preinstalled packages into SIF via container.def %files directive. Copies /home/user/environment/preinstalled -> /opt/pkgs/ during build. No network, no pip, no setup.sh copying. Previous: attempt 11 failed (workspace not accessible in build context). Attempt 10 timed out (uv pip PyTorch download). %files runs in host context where /home/user IS the workspace."
