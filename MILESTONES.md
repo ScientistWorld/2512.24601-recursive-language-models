@@ -14,5 +14,10 @@
 - Fixed evaluation honesty by loading gold answers from `data/*.jsonl` instead of trusting checkpoint output fields.
 - Added root-call and sub-call counters for the next RLM run so recursive behavior and cost can be checked directly.
 
+### [2026-05-19 00:00] - method_runs
+- Job `d1befcf3-242` produced real OOLONG artifacts but did not support `core_claim`: baseline scored 0.0% and RLM also scored 0.0% on one aggregation task.
+- The RLM trace showed actual recursive sub-calls (49), but the sub-call counting protocol under-counted badly, predicting 123 instead of 854.
+- Tightened the next OOLONG run by using smaller chunks, explicit `COUNT=<integer>` replies, and Qwen thinking-text stripping before parsing.
+
 ## Stop Justification
 - Not stopped. The next submitted job tests whether the implementation can support `core_claim` beyond retrieval.

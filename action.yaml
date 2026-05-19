@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Continuation audit kept milestone at method_runs, fixed evaluator gold-label loading, and added root/sub-call counters. This GPU test job runs a one-instance OOLONG semantic aggregation baseline and RLM smoke test to check recursive sub-calls beyond retrieval."
+notes: "Job d1befcf3-242 produced OOLONG artifacts but RLM predicted 123 vs gold 854. This retry keeps milestone at method_runs and tests the tightened sub-call protocol: 20-line chunks, COUNT=<integer> parsing, and Qwen thinking-text stripping."

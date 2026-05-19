@@ -191,6 +191,11 @@ class LocalModel:
         return self.generate(prompt, max_new_tokens=max_new_tokens, temperature=temperature)
 
 
+def strip_thinking(text: str) -> str:
+    """Remove Qwen-style hidden-thinking blocks before downstream parsing."""
+    return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+
+
 # =============================================================================
 # Dataset loading
 # =============================================================================
@@ -378,16 +383,20 @@ RLM_FEW_SHOT_MESSAGES = [
             "abbreviation: acronyms, expansions, short forms.\n"
             "human: people, inventors, founders, authors, leaders, award recipients.'''\n"
             "total = 0\n"
-            "chunk_size = 120\n"
+            "chunk_size = 20\n"
             "for start in range(0, len(lines), chunk_size):\n"
             "    chunk = '\\n'.join(lines[start:start+chunk_size])\n"
             "    prompt = (category_guide + f\"\\n\\nTarget class: {target}\\n\"\n"
+            "              \"Only classify the text after each `Instance:` marker; ignore dates and user IDs. \"\n"
             "              \"Count how many lines in this chunk belong to the target class. \"\n"
-            "              \"Return only the integer count.\\n\\n\" + chunk)\n"
+            "              \"Return exactly COUNT=<integer> and nothing else.\\n\\n\" + chunk)\n"
             "    reply = llm_query(prompt, max_new_tokens=32)\n"
-            "    m = re.search(r\"\\d+\", reply)\n"
+            "    m = re.search(r\"COUNT\\s*=\\s*(\\d+)\", reply, re.I)\n"
+            "    if not m:\n"
+            "        nums = re.findall(r\"\\d+\", reply)\n"
+            "        m = nums[-1] if nums else None\n"
             "    if m:\n"
-            "        total += int(m.group(0))\n"
+            "        total += int(m.group(1) if hasattr(m, 'group') else m)\n"
             "    print(f\"processed {min(start+chunk_size, len(lines))}/{len(lines)}; subtotal={total}\")\n"
             "Final = str(total)\n"
             "```\n"
@@ -448,7 +457,7 @@ def run_rlm(
         )
         total_time += time.time() - start
         total_tokens += n_tokens
-        return text.strip()
+        return strip_thinking(text)
 
     repl_env: dict[str, Any] = {
         "context": context,
