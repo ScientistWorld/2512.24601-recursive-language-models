@@ -36,7 +36,7 @@
         "local_qwen3_1.7b_rlm": {
           "accuracy": 0.0,
           "model_params_B": 1.7,
-          "generated_tokens_avg": 18674.0,
+          "generated_tokens_avg": 17431.0,
           "root_calls_avg": 1.0,
           "sub_calls_avg": 1424.0
         }
