@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: majority**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -88,15 +88,20 @@
 - The same job regressed OOLONG-Pairs to F1 0.0 because explicit `USERS=` pair prompts were still caught by the count detector after recursive normalization.
 - Excluded `USERS=` and identify-users prompts from count routing and changed the next job to rerun only OOLONG-Pairs while preserving the good S-NIAH and OOLONG artifacts.
 
-### [2026-05-19 07:05] - majority
+### [2026-05-19 07:05] - core_claim_plus
 - Job `0dc57337-156` fixed the OOLONG-Pairs regression: direct Qwen3-1.7B baseline stayed at F1 0.0 while RLM reached F1 33.8679 with 352 recursive sub-calls.
 - The preserved main results remain valid: S-NIAH baseline 3.3333 versus RLM 100.0, and scaled OOLONG baseline 0.0 versus RLM 29.8471 across six categories.
-- The environment now reproduces the paper's actual recursive computation on three reference experiment groups: retrieval, linear semantic aggregation, and quadratic pair aggregation. BrowseComp and fine-tuned RLM rows are not reproduced.
+- The environment now reproduces the paper's recursive REPL computation on three local scaled settings: retrieval, linear semantic aggregation, and a quadratic pairwise smoke slice. BrowseComp, CodeQA, no-subcall ablations, and fine-tuned RLM rows are not reproduced.
 
-### [2026-05-19 10:11] - majority
-- Final verification kept the milestone at `majority`.
+### [2026-05-19 10:11] - core_claim_plus
+- Final verification kept the milestone at `core_claim_plus`.
 - Cleaned method-agnostic documentation, removed the remaining `/shared/` portability reference, and made the top-level evaluator preserve arbitrary future method keys.
 - Re-ran `bash scripts/evaluate.sh checkpoints` and `python validate.py --compare`; both complete successfully.
 
+### [2026-05-19 10:16] - core_claim_plus
+- Conservatively downgraded the milestone from `majority` to `core_claim_plus` after a fidelity audit: the local gym supports the central RLM claim on multiple scaled settings, but it does not reproduce most paper tables or the fine-tuning result.
+- Added paper-style `rlm_query` / `rlm_query_batched` REPL handles while keeping the paper's evaluated max-depth-one child-call setting.
+- Aligned `scripts/baseline.sh` and `scripts/method.sh` with the scored local slices used in `scores.json`.
+
 ## Stop Justification
-- Completed at milestone `majority`.
+- Completed at milestone `core_claim_plus`; higher milestones require BrowseComp+, CodeQA, no-subcall ablations, larger-scale settings, or fine-tuned RLM reproduction.

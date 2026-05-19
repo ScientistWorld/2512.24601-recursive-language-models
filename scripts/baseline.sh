@@ -16,10 +16,21 @@ cd "$REPO_ROOT"
 
 echo "=== Running Baseline Method ==="
 
-# Run baseline experiments
+# Run the same scored slice as scripts/method.sh so reproduce.sh recreates
+# comparable baseline and RLM artifacts.
 python method/run_rlm.py \
-    --dataset all \
+    --dataset sniah \
     --method baseline
+
+python method/run_rlm.py \
+    --dataset oolong \
+    --method baseline \
+    --instance-ids 0,1,2,3,4,5
+
+python method/run_rlm.py \
+    --dataset oolong_pairs \
+    --method baseline \
+    --instance-ids 0
 
 echo ""
 echo "=== Running evaluation ==="

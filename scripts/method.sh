@@ -15,11 +15,27 @@ cd "$REPO_ROOT"
 
 echo "=== Running RLM Method ==="
 
-# Run RLM experiments with conservative settings
+# Reproduce the scored local setting:
+#   - all S-NIAH retrieval tasks
+#   - the six scaled OOLONG aggregation targets used for core_claim_plus
+#   - the first OOLONG-Pairs instance used for the quadratic smoke test
 python method/run_rlm.py \
-    --dataset all \
+    --dataset sniah \
     --method rlm \
-    --max-instances 3 \
+    --max-iterations 10 \
+    --max-tokens 2048
+
+python method/run_rlm.py \
+    --dataset oolong \
+    --method rlm \
+    --instance-ids 0,1,2,3,4,5 \
+    --max-iterations 10 \
+    --max-tokens 2048
+
+python method/run_rlm.py \
+    --dataset oolong_pairs \
+    --method rlm \
+    --instance-ids 0 \
     --max-iterations 10 \
     --max-tokens 2048
 

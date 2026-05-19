@@ -88,9 +88,10 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
     },
     "oolong_aggregation": {
         "description": (
-            "OOLONG (trec_coarse split): Long-context reasoning benchmark "
+            "Scaled OOLONG (trec_coarse-style): Long-context reasoning benchmark "
             "requiring semantic transformation of input chunks then aggregation. "
-            "~131K tokens. Linear O(N) processing complexity."
+            "Local reproduction slice uses ~40K characters / ~10K estimated tokens. "
+            "Linear O(N) processing complexity."
         ),
         "primary_metric": "accuracy",
         "metrics": {
@@ -106,8 +107,9 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
     },
     "oolong_pairs": {
         "description": (
-            "OOLONG-Pairs: Quadratic-complexity task requiring pairwise "
-            "aggregation of all entries. ~32K tokens. O(N^2) processing complexity."
+            "Scaled OOLONG-Pairs smoke slice: Quadratic-complexity task requiring "
+            "pairwise aggregation of all entries. Local reproduction evaluates one "
+            "synthetic instance. O(N^2) processing complexity."
         ),
         "primary_metric": "f1",
         "metrics": {

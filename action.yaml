@@ -1,5 +1,5 @@
 action: done
 gpus: 0
 test: false
-milestone: majority
-notes: "Final verification passed after documentation, portability, and evaluator-reusability cleanup; majority gym is ready with scaled synthetic limitations."
+milestone: core_claim_plus
+notes: "Core RLM claim reproduced on multiple scaled local settings with same-model baselines; higher paper coverage remains for BrowseComp, CodeQA, ablations, and fine-tuning."

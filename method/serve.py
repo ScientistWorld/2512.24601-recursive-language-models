@@ -72,17 +72,13 @@ def check_vllm_available() -> bool:
 
 
 def install_dependencies() -> bool:
-    """Install vLLM and openai using pip."""
-    print("vLLM not found. Attempting to install...")
-    try:
-        subprocess.run(
-            [sys.executable, "-m", "pip", "install", "vllm", "openai", "-q"],
-            check=True,
-        )
-        return check_vllm_available()
-    except subprocess.CalledProcessError as e:
-        print(f"Failed to install dependencies: {e}")
-        return False
+    """Report missing optional dependencies.
+
+    Runtime jobs run without internet, so dependencies must be installed by
+    environment/setup.sh rather than from this helper.
+    """
+    print("vLLM is not installed. Add it to environment/setup.sh before using serve.py.")
+    return False
 
 
 def start_vllm_server(

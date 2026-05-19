@@ -527,7 +527,10 @@ RLM_SYSTEM_PROMPT = """You are a Recursive Language Model. Answer by writing Pyt
 
 The full user document is NOT in your prompt. It is stored in the REPL variable `context`.
 Use code to inspect, search, slice, transform, and aggregate `context`. You may call
-`llm_query(prompt)` from inside Python to ask the same local model about a small snippet.
+`rlm_query(prompt)` or `llm_query(prompt)` from inside Python to ask the same local
+model about a small snippet. This reproduction follows the paper's evaluated
+max-depth-one setting, where child calls are direct LM calls rather than further
+REPL-owning RLM loops.
 
 Useful patterns:
 ```repl
@@ -565,7 +568,7 @@ RLM_FEW_SHOT_MESSAGES = [
         "content": (
             "Question: A secret fact has been hidden in the document collection below. "
             "Retrieve the exact secret fact verbatim.\n\n"
-            "REPL variables: context (str, 90000 characters), question (str), llm_query(prompt) -> str.\n"
+            "REPL variables: context (str, 90000 characters), question (str), rlm_query(prompt) -> str, llm_query(prompt) -> str.\n"
             "Context metadata: 1100 lines. First 3 line lengths: [12, 0, 83].\n"
             "Write Python to inspect `context`. Keep printed output concise."
         ),
@@ -589,7 +592,7 @@ RLM_FEW_SHOT_MESSAGES = [
         "role": "user",
         "content": (
             "Question: Count how many entries are about 'location'.\n\n"
-            "REPL variables: context (str, 500000 characters), question (str), llm_query(prompt) -> str.\n"
+            "REPL variables: context (str, 500000 characters), question (str), rlm_query(prompt) -> str, llm_query(prompt) -> str.\n"
             "Context metadata: 6400 lines. First 5 line lengths: [75, 91, 80, 88, 86].\n"
             "Write Python to inspect `context`. Keep printed output concise."
         ),
@@ -636,7 +639,7 @@ RLM_PAIR_FEW_SHOT_MESSAGES = [
         "content": (
             "Question: List all pairs of user IDs where both users have at least one "
             "'human' question. Format: [(user_id_1, user_id_2), ...] in sorted order by first ID, then second ID.\n\n"
-            "REPL variables: context (str, 128000 characters), question (str), llm_query(prompt) -> str.\n"
+            "REPL variables: context (str, 128000 characters), question (str), rlm_query(prompt) -> str, llm_query(prompt) -> str.\n"
             "Context metadata: 1600 lines. First 5 line lengths: [90, 82, 87, 76, 95].\n"
             "Write Python to inspect `context`. Keep printed output concise."
         ),
@@ -777,6 +780,10 @@ def run_rlm(
         "context": context,
         "question": question,
         "llm_query": llm_query,
+        "rlm_query": llm_query,
+        "rlm_query_batched": lambda prompts, max_new_tokens=256: [
+            llm_query(prompt, max_new_tokens=max_new_tokens) for prompt in prompts
+        ],
         "re": re,
         "json": json,
         "__builtins__": __builtins__,
@@ -791,7 +798,7 @@ def run_rlm(
         user_content = (
             f"Question: {question}\n\n"
             f"REPL variables: context (str, {context_len} characters), question (str), "
-            "llm_query(prompt) -> str.\n"
+            "rlm_query(prompt) -> str, llm_query(prompt) -> str.\n"
             f"Context metadata: {context.count(chr(10)) + 1} lines. "
             f"First 5 line lengths: {line_lengths}.\n"
             "Write Python to inspect `context`. Keep printed output concise."
