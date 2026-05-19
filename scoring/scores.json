@@ -1,5 +1,47 @@
 {
   "experiments": {
+    "oolong_aggregation": {
+      "description": "OOLONG (trec_coarse split): Long-context reasoning benchmark requiring semantic transformation of input chunks then aggregation. ~131K tokens. Linear O(N) processing complexity.",
+      "primary_metric": "accuracy",
+      "metrics": {
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.0
+        },
+        "model_params_B": {
+          "higher_is_better": false,
+          "coefficient": -0.05
+        },
+        "generated_tokens_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.1
+        },
+        "root_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05
+        },
+        "sub_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05
+        }
+      },
+      "results": {
+        "local_qwen3_1.7b_base": {
+          "accuracy": 0.0,
+          "model_params_B": 1.7,
+          "generated_tokens_avg": 72.0,
+          "root_calls_avg": 1.0,
+          "sub_calls_avg": 0.0
+        },
+        "local_qwen3_1.7b_rlm": {
+          "accuracy": 0.0,
+          "model_params_B": 1.7,
+          "generated_tokens_avg": 511.0,
+          "root_calls_avg": 1.0,
+          "sub_calls_avg": 49.0
+        }
+      }
+    },
     "sniah_retrieval": {
       "description": "S-NIAH (Single Needle-in-a-Haystack): Retrieve a specific hidden fact embedded in a large corpus of unrelated text.",
       "primary_metric": "accuracy",
