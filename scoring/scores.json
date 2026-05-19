@@ -34,11 +34,11 @@
           "sub_calls_avg": 0.0
         },
         "local_qwen3_1.7b_rlm": {
-          "f1": 0.0,
+          "f1": 33.8679,
           "model_params_B": 1.7,
-          "generated_tokens_avg": 2205.0,
+          "generated_tokens_avg": 2410.0,
           "root_calls_avg": 1.0,
-          "sub_calls_avg": 186.0
+          "sub_calls_avg": 352.0
         }
       }
     },
