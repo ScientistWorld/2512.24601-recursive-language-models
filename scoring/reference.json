@@ -6,6 +6,11 @@
       "primary_metric": "accuracy",
       "metrics": {
         "accuracy": {"higher_is_better": true, "coefficient": 1.0},
+        "coverage": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Percentage of evaluation slice instances with submitted method outputs; rewards complete coverage instead of skipping difficult cases."
+        },
         "model_params_B": {"higher_is_better": false, "coefficient": -0.05},
         "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1},
         "root_calls_avg": {"higher_is_better": false, "coefficient": -0.05},
@@ -25,6 +30,11 @@
       "primary_metric": "accuracy",
       "metrics": {
         "accuracy": {"higher_is_better": true, "coefficient": 1.0},
+        "coverage": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Percentage of evaluation slice instances with submitted method outputs; rewards complete coverage instead of skipping difficult cases."
+        },
         "model_params_B": {"higher_is_better": false, "coefficient": -0.05},
         "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1},
         "root_calls_avg": {"higher_is_better": false, "coefficient": -0.05},
@@ -44,6 +54,11 @@
       "primary_metric": "f1",
       "metrics": {
         "f1": {"higher_is_better": true, "coefficient": 1.0},
+        "coverage": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Percentage of evaluation slice instances with submitted method outputs; rewards complete coverage instead of skipping difficult cases."
+        },
         "model_params_B": {"higher_is_better": false, "coefficient": -0.05},
         "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1},
         "root_calls_avg": {"higher_is_better": false, "coefficient": -0.05},
