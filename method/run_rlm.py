@@ -31,9 +31,10 @@ from typing import Any
 # Configuration
 # =============================================================================
 
-MODEL_PATH = "/home/user/data/downloads/Qwen3-1.7B"
-DATA_DIR = Path("/home/user/data")
-CHECKPOINT_DIR = Path("/home/user/checkpoints")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+MODEL_PATH = str(PROJECT_ROOT / "data" / "downloads" / "Qwen3-1.7B")
+DATA_DIR = PROJECT_ROOT / "data"
+CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 
 # Model generation settings
 MAX_MODEL_LEN = 8192  # For transformers pipeline

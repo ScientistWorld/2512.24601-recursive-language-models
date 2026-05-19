@@ -9,19 +9,21 @@
 
 set -e
 
-cd /home/user
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_ROOT"
 
 mkdir -p scoring
 
-RESULTS_DIR="${1:-/home/user/checkpoints}"
+RESULTS_DIR="${1:-$REPO_ROOT/checkpoints}"
 
 echo "=== Evaluating held-out test slice from $RESULTS_DIR ==="
 echo ""
 
 python eval/test/evaluate.py \
   --results-dir "$RESULTS_DIR" \
-  --output /home/user/scoring/scores_test.json \
-  --expected-methods /home/user/scoring/scores_train.json
+  --output "$REPO_ROOT/scoring/scores_test.json" \
+  --expected-methods "$REPO_ROOT/scoring/scores_train.json"
 
 echo ""
 echo "=== Test-slice evaluation complete ==="

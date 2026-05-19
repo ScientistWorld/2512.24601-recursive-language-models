@@ -2,10 +2,12 @@
 # Job script submitted via action.yaml.
 #
 # This run is post-hoc scoring only: it evaluates the existing final method
-# artifacts in /home/user/checkpoints and writes the train/test split scores.
+# artifacts in checkpoints/ and writes the train/test split scores.
 
 set -e
-cd /home/user
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_ROOT"
 
 echo "========================================"
 echo "ResearchGym Train/Test Split Evaluation"
@@ -13,9 +15,9 @@ echo "========================================"
 echo "Started: $(date)"
 echo ""
 
-bash /home/user/scripts/evaluate_train.sh /home/user/checkpoints
+bash "$REPO_ROOT/scripts/evaluate_train.sh" "$REPO_ROOT/checkpoints"
 echo ""
-bash /home/user/scripts/evaluate_test.sh /home/user/checkpoints
+bash "$REPO_ROOT/scripts/evaluate_test.sh" "$REPO_ROOT/checkpoints"
 echo ""
 
 echo "========================================"

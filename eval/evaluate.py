@@ -7,7 +7,7 @@ metrics (S-NIAH accuracy, OOLONG score, OOLONG-Pairs F1), and writes
 a structured scores.json compatible with the scoring framework.
 
 Usage:
-    python eval/evaluate.py [--results-dir /home/user/checkpoints/]
+    python eval/evaluate.py [--results-dir checkpoints/]
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 # ---------------------------------------------------------------------------
-# Ensure the project root (/home/user) is on sys.path so that
+# Ensure the project root is on sys.path so that
 # `from eval import metrics` resolves correctly regardless of how this
 # script is invoked (python eval/evaluate.py vs python -m eval.evaluate).
 # ---------------------------------------------------------------------------
@@ -124,18 +124,18 @@ def _build_argparser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--results-dir",
         type=Path,
-        default=Path("/home/user/checkpoints/"),
+        default=_PROJECT_ROOT / "checkpoints",
         help=(
             "Directory containing result JSON files "
             "(sniah_results.json, oolong_results.json, oolong_pairs_results.json). "
-            "Defaults to /home/user/checkpoints/."
+            "Defaults to checkpoints/ under the repository root."
         ),
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("/home/user/scoring/scores.json"),
-        help="Path to write scores.json. Defaults to /home/user/scoring/scores.json.",
+        default=_PROJECT_ROOT / "scoring" / "scores.json",
+        help="Path to write scores.json. Defaults to scoring/scores.json under the repository root.",
     )
     parser.add_argument(
         "--verbose", "-v", action="store_true", help="Print per-experiment details."

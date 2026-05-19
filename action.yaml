@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: majority
-notes: "Even/odd instance split plus stable pair-hash split; 46 train metric values and 46 test metric values; RLM train/test primary gaps: S-NIAH 100.0/100.0, OOLONG 32.8126/26.8816, OOLONG-Pairs 32.4528/35.3403; caveat: OOLONG-Pairs artifacts cover one of 20 instances, reflected by 5% coverage."
+notes: "Made download and runtime paths repo-relative, kept Qwen3-1.7B fetched from public Hugging Face into data/downloads, and removed the shared-model default."

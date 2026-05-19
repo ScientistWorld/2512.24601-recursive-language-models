@@ -22,12 +22,14 @@
 
 set -e
 
-cd /home/user
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_ROOT"
 
 mkdir -p scoring
 
 # Default: use checkpoints/ directory
-RESULTS_DIR="${1:-/home/user/checkpoints}"
+RESULTS_DIR="${1:-$REPO_ROOT/checkpoints}"
 
 echo "=== Evaluating results from $RESULTS_DIR ==="
 echo ""

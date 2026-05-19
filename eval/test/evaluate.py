@@ -130,19 +130,19 @@ def build_argparser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--results-dir",
         type=Path,
-        default=Path("/home/user/checkpoints"),
+        default=_PROJECT_ROOT / "checkpoints",
         help="Directory containing method output JSON files.",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("/home/user/scoring/scores_test.json"),
+        default=_PROJECT_ROOT / "scoring" / "scores_test.json",
         help="Path to write test-slice scores.",
     )
     parser.add_argument(
         "--expected-methods",
         type=Path,
-        default=Path("/home/user/scoring/scores_train.json"),
+        default=_PROJECT_ROOT / "scoring" / "scores_train.json",
         help="Train scores file whose experiment/method keys must also be scored on test.",
     )
     parser.add_argument("--verbose", "-v", action="store_true")

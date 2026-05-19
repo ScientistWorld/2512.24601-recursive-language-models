@@ -22,7 +22,7 @@ from typing import Any
 # ---------------------------------------------------------------------------
 
 SEED = 42
-DATA_DIR = Path("/home/user/data")
+DATA_DIR = Path(__file__).resolve().parent
 
 # Token estimation: on average ~4 chars per token for English text.
 # We add a small over-estimate factor to ensure we hit or exceed the target.

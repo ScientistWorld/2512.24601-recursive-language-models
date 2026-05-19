@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 
-DEFAULT_MODEL_PATH = "/home/user/shared/models/Qwen3-1.7B"
+DEFAULT_MODEL_PATH = str(Path(__file__).resolve().parents[1] / "data" / "downloads" / "Qwen3-1.7B")
 DEFAULT_PORT = 8000
 DEFAULT_HOST = "0.0.0.0"
 GPU_MEMORY_UTILIZATION = 0.85
