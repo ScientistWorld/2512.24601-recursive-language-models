@@ -1,5 +1,5 @@
-action: submit
+action: done
 gpus: 0
 test: false
 milestone: majority
-notes: "Run evaluate_train.sh and evaluate_test.sh against existing final checkpoint artifacts; populate scores_train.json and scores_test.json."
+notes: "Even/odd instance split plus stable pair-hash split; 46 train metric values and 46 test metric values; RLM train/test primary gaps: S-NIAH 100.0/100.0, OOLONG 32.8126/26.8816, OOLONG-Pairs 32.4528/35.3403; caveat: OOLONG-Pairs artifacts cover one of 20 instances, reflected by 5% coverage."
