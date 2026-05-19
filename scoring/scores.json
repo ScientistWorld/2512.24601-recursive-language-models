@@ -14,7 +14,7 @@
           "accuracy": 3.3333
         },
         "qwen3_1.7b_rlm": {
-          "accuracy": 0.0
+          "accuracy": 100.0
         }
       }
     }
