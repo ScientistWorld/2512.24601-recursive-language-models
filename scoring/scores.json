@@ -34,11 +34,11 @@
           "sub_calls_avg": 0.0
         },
         "local_qwen3_1.7b_rlm": {
-          "accuracy": 4.4307,
+          "accuracy": 29.8465,
           "model_params_B": 1.7,
-          "generated_tokens_avg": 1568.5,
+          "generated_tokens_avg": 1687.8333,
           "root_calls_avg": 1.0,
-          "sub_calls_avg": 93.6667
+          "sub_calls_avg": 108.0
         }
       }
     },
