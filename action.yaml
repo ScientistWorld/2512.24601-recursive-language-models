@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: method_runs
-notes: "Job 3abd2ada-a16 showed the scaled OOLONG root loop ran but its category-guide subcalls bypassed the count-contract wrapper and returned prose, producing 0 vs gold 60. This retry keeps milestone at method_runs and tests broader OOLONG subcall detection on the same scaled location-count task."
+milestone: core_claim
+notes: "Job 290d75d5-291 restored core_claim on scaled OOLONG: baseline 0.0, RLM 63 vs gold 60, score 42.1875 with 108 recursive subcalls. This job expands to all six scaled OOLONG count categories (instances 0-5) to test core_claim_plus."

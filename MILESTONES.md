@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -53,5 +53,10 @@
 - The trace showed the root model generated recursive chunking code, but its sub-call prompt omitted the literal `Target class:` marker and bypassed the enforced count contract.
 - Broadened OOLONG sub-call detection to recognize category-guide classification chunks and normalize them using the target recovered from the outer question.
 
+### [2026-05-19 06:02] - core_claim
+- Job `290d75d5-291` restored the non-retrieval core claim on the scaled OOLONG semantic aggregation task.
+- Direct Qwen3-1.7B baseline scored 0.0, while RLM predicted 63 for gold 60 and achieved 42.1875 OOLONG score with the same 1.7B model.
+- The trace shows the paper's recursive computation: root REPL code iterated over all entries, made 108 recursive sub-calls, classified chunks, and aggregated counts.
+
 ## Stop Justification
-- Not stopped. The next submitted job tests whether the implementation can support `core_claim` beyond retrieval.
+- Not stopped. The next submitted job expands OOLONG aggregation from one count category to all six count categories.

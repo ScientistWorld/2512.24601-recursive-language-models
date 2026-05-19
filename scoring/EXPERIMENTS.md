@@ -11,9 +11,10 @@ Scores also report model size so improvements are interpreted under a fixed smal
 
 ## oolong_aggregation
 Tests whether the system can semantically transform and aggregate entries across a large document
-(~131K characters). Requires processing every entry to produce an aggregate answer (e.g., counting
-how many entries belong to a category). Scales O(N) in processing complexity — harder than retrieval.
-Scores also report model size so improvements are interpreted under a fixed small-model budget.
+(local reproduced setting: scaled ~40K characters, still longer than the model window). Requires
+processing every entry to produce an aggregate answer, such as counting how many entries belong to
+a category. Scales O(N) in processing complexity — harder than retrieval. Scores also report model
+size and generated call counts so improvements are interpreted under a fixed small-model budget.
 
 ## oolong_pairs
 Tests whether the system can solve pairwise aggregation tasks that require considering all pairs of

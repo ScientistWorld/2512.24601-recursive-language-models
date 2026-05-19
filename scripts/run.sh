@@ -6,8 +6,8 @@
 #   - GPU(s) available
 #   - No internet access
 #
-# Test the faithful RLM scaffold on a small non-retrieval OOLONG aggregation
-# slice. Existing S-NIAH artifacts are kept for scoring.
+# Test the faithful RLM scaffold on scaled non-retrieval OOLONG aggregation.
+# Existing S-NIAH artifacts are kept for scoring.
 
 set -e
 cd /home/user
@@ -26,21 +26,21 @@ fi
 python3 /home/user/data/generate.py
 rm -f /home/user/checkpoints/oolong_results_baseline.json /home/user/checkpoints/oolong_results_rlm.json
 
-# Step 1: Run a non-retrieval OOLONG semantic aggregation slice.
-# Instance 0 is a scaled location-count task over a context longer than the
-# model window; this is the minimum non-retrieval core-claim check.
-echo "=== Step 1: Running OOLONG aggregation smoke experiment ==="
+# Step 1: Run non-retrieval OOLONG semantic aggregation count tasks.
+# Instances 0-5 cover all six coarse categories over a context longer than the
+# model window; this expands the confirmed core claim beyond one target class.
+echo "=== Step 1: Running OOLONG aggregation category sweep ==="
 python3 /home/user/method/run_rlm.py \
     --dataset oolong \
     --method baseline \
-    --instance-ids 0 \
+    --instance-ids 0,1,2,3,4,5 \
     --max-tokens 512
 echo ""
 
 python3 /home/user/method/run_rlm.py \
     --dataset oolong \
     --method rlm \
-    --instance-ids 0 \
+    --instance-ids 0,1,2,3,4,5 \
     --max-iterations 4 \
     --max-tokens 3072
 echo ""

@@ -8,7 +8,7 @@
   - Root model receives metadata/prefix only, then writes Python against `context`
   - Programmatic `llm_query(prompt)` sub-calls are callable from generated REPL code
   - Iterative code generation/execution and `Final`/`FINAL`/`FINAL_VAR` answer extraction
-- Synthetic datasets generated: S-NIAH (30 tasks, 3 scales), OOLONG (10 tasks, ~524K chars), OOLONG-Pairs (20 tasks, ~128K chars)
+- Synthetic datasets generated: S-NIAH (30 tasks, 3 scales), OOLONG (10 tasks, scaled ~40K chars), OOLONG-Pairs (20 tasks, ~128K chars)
 - Evaluation metrics: S-NIAH accuracy, OOLONG score (0.75^|y-y_hat|), OOLONG-Pairs F1
 - All scripts: evaluate.sh, reproduce.sh, download.sh, run.sh
 - Briefing files: problem.md, evaluation.md, method.md, overview.md
@@ -76,6 +76,8 @@ Job `f86dee8b-4b6` showed that binary flags were a worse sub-call contract for Q
 
 Job `3abd2ada-a16` showed one more scaffold bug rather than a negative result for the method. The scaled OOLONG location-count task has gold count 60; the direct baseline scored 0.0 and RLM also predicted 0. The RLM trace confirmed the root generated the paper-style recursive chunking loop and made 22 `llm_query()` calls, but its prompt used a category guide plus chunk without the exact `Target class:` marker. That bypassed the wrapper that enforces machine-readable child count contracts, so the small model returned prose labels that the root parser treated as zero. I broadened the detector so any OOLONG-style category-guide chunk is normalized and counted using the target recovered from the outer question.
 
+Job `290d75d5-291` restored `core_claim` on the scaled OOLONG semantic aggregation task. The direct Qwen3-1.7B baseline scored 0.0, while RLM predicted 63 for gold count 60, giving an OOLONG score of 42.1875 under the paper's exponential count metric. The trace records 108 recursive sub-calls and shows the REPL loop processing every `Instance:` line, classifying chunks, and aggregating returned counts. The next job expands the same setting to all six count categories to test whether the claim holds beyond one target class.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
@@ -87,6 +89,6 @@ Job `3abd2ada-a16` showed one more scaffold bug rather than a negative result fo
 
 ## Remaining
 
-1. Extend the reproduction to OOLONG aggregation with a task-specific RLM prompt or few-shot if more budget is available
-2. Extend to OOLONG-Pairs after OOLONG is working
+1. Expand scaled OOLONG aggregation from one count category to all six count categories
+2. Extend to OOLONG-Pairs after OOLONG count aggregation is stable
 3. Implement more paper table rows only if the same algorithmic scaffold remains intact
