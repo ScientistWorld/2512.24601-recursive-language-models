@@ -7,14 +7,20 @@
         "accuracy": {
           "higher_is_better": true,
           "coefficient": 1.0
+        },
+        "model_params_B": {
+          "higher_is_better": false,
+          "coefficient": -0.05
         }
       },
       "results": {
         "qwen3_1.7b_base": {
-          "accuracy": 3.3333
+          "accuracy": 3.3333,
+          "model_params_B": 1.7
         },
         "qwen3_1.7b_rlm": {
-          "accuracy": 100.0
+          "accuracy": 100.0,
+          "model_params_B": 1.7
         }
       }
     }

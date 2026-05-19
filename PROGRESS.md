@@ -44,11 +44,16 @@ Latest committed scores are from a pre-audit S-NIAH run:
 - Qwen3-1.7B direct baseline: 16.7% accuracy on the 6-example smoke set
 - Qwen3-1.7B RLM scaffold: 0.0% accuracy on the 6-example smoke set
 
-These numbers establish only that the method runs. They do not support the core claim because the RLM is below the direct baseline. The current turn fixed the Qwen chat formatting and is resubmitting a smoke job.
+The current reproduced S-NIAH result supports the core claim on the minimum benchmark:
+- Qwen3-1.7B direct baseline: 3.33% accuracy on 30 S-NIAH examples
+- Qwen3-1.7B RLM scaffold: 100.0% accuracy on the same 30 examples
+- Model-size constraint: both methods use the same 1.7B-parameter base model
 
 The 2026-05-19 job showed the root model answered from the preview/metadata instead of reliably emitting REPL code. The next job removes content previews, adds a concrete REPL few-shot trajectory, records RLM traces in result artifacts, and evaluates all 30 S-NIAH instances across the generated length scales.
 
 The next all-S-NIAH job (`4730e17b-a4a`) showed a narrower implementation bug rather than a prompting failure: RLM generated the desired Python search loop, but the REPL used separate `exec` globals and locals, so generator comprehensions could not see the loop variable `low`. Direct baseline scored 3.33% and RLM scored 0.0%. The executor now uses a single persistent namespace, and a local unit check confirms the previously failing loop sets `Final` correctly.
+
+Job `36ead33d-e8b` confirmed the fix: all 30 RLM S-NIAH predictions match the hidden facts, while the baseline finds 1 of 30. `scoring/scores.json` is produced by `scripts/evaluate.sh` from the result artifacts and now records both accuracy and `model_params_B`.
 
 ## Deviations from Paper
 
@@ -59,7 +64,6 @@ The next all-S-NIAH job (`4730e17b-a4a`) showed a narrower implementation bug ra
 
 ## Remaining
 
-1. Run GPU smoke job for the faithful Algorithm 1-style scaffold on S-NIAH
-2. Evaluate whether RLM beats the direct baseline on non-trivial long-context retrieval
-3. Expand to OOLONG and OOLONG-Pairs if the smoke job succeeds
-4. Push milestone from `none` toward `core_claim`
+1. Extend the reproduction to OOLONG aggregation with a task-specific RLM prompt or few-shot if more budget is available
+2. Extend to OOLONG-Pairs after OOLONG is working
+3. Implement more paper table rows only if the same algorithmic scaffold remains intact

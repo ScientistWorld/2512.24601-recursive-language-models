@@ -1,8 +1,6 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 1
-test: true
-milestone: method_runs
-notes: "Retest all 30 S-NIAH examples after fixing the persistent REPL exec namespace bug that made generated comprehensions fail."
+action: done
+milestone: core_claim
+notes: "Core claim reproduced on S-NIAH: Qwen3-1.7B baseline 3.33% vs RLM 100.0% on 30 examples, with model-size constraint recorded in scores."

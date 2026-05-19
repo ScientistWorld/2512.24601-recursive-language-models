@@ -50,6 +50,10 @@ _RESULT_FILE_PREFIXES: dict[str, tuple[str, str]] = {
 # Model name variants written to scores.json
 RLM_MODEL_NAME = "qwen3_1.7b_rlm"
 BASE_MODEL_NAME = "qwen3_1.7b_base"
+MODEL_PARAMS_B = {
+    RLM_MODEL_NAME: 1.7,
+    BASE_MODEL_NAME: 1.7,
+}
 
 # Experiment metadata used in the output JSON
 _EXPERIMENT_META: dict[str, dict[str, Any]] = {
@@ -59,7 +63,10 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
             "fact embedded in a large corpus of unrelated text."
         ),
         "primary_metric": "accuracy",
-        "metrics": {"accuracy": {"higher_is_better": True, "coefficient": 1.0}},
+        "metrics": {
+            "accuracy": {"higher_is_better": True, "coefficient": 1.0},
+            "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
+        },
     },
     "oolong_aggregation": {
         "description": (
@@ -68,7 +75,10 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
             "~131K tokens. Linear O(N) processing complexity."
         ),
         "primary_metric": "accuracy",
-        "metrics": {"accuracy": {"higher_is_better": True, "coefficient": 1.0}},
+        "metrics": {
+            "accuracy": {"higher_is_better": True, "coefficient": 1.0},
+            "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
+        },
     },
     "oolong_pairs": {
         "description": (
@@ -76,7 +86,10 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
             "aggregation of all entries. ~32K tokens. O(N^2) processing complexity."
         ),
         "primary_metric": "f1",
-        "metrics": {"f1": {"higher_is_better": True, "coefficient": 1.0}},
+        "metrics": {
+            "f1": {"higher_is_better": True, "coefficient": 1.0},
+            "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
+        },
     },
 }
 
@@ -301,6 +314,7 @@ def build_scores_json(
 
         experiments[exp_key]["results"][model_name] = {
             primary_metric: round(score, 4),
+            "model_params_B": MODEL_PARAMS_B.get(model_name, 1.7),
         }
 
     return {"experiments": experiments}

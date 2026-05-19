@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -23,3 +23,8 @@
 - Reviewed job `4730e17b-a4a`: direct baseline scored 3.33% and RLM scored 0.0% on all 30 S-NIAH examples, so `core_claim` is still not met.
 - The RLM traces showed the root model generated the intended context-search code, but REPL execution failed with `name 'low' is not defined`.
 - Fixed the REPL executor to use one persistent namespace for globals and locals, matching interactive Python behavior and allowing comprehensions in generated code to see loop variables.
+
+### [2026-05-19 04:42] - core_claim
+- Reviewed job `36ead33d-e8b`: direct Qwen3-1.7B baseline scored 3.33% and RLM scored 100.0% on all 30 S-NIAH examples.
+- The RLM outputs come from generated REPL search code over the external `context` variable, not from hardcoded answers or evaluator-side regeneration.
+- Added `model_params_B` to reference and reproduced scores so the reported improvement is constrained to the same 1.7B-parameter base model.
