@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: none
-notes: "GPU smoke job for faithful RLM scaffold: generated S-NIAH subset, direct baseline, Algorithm 1-style RLM with external context and llm_query, then evaluation."
+milestone: method_runs
+notes: "Retest faithful RLM scaffold after switching Qwen calls to the native chat template. Runs S-NIAH baseline and RLM on 6 instances, then evaluates."

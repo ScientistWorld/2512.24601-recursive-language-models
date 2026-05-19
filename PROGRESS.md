@@ -40,7 +40,11 @@
 
 ## Results
 
-None yet — awaiting first successful GPU job run.
+Latest committed scores are from a pre-audit S-NIAH run:
+- Qwen3-1.7B direct baseline: 20.0% accuracy
+- Qwen3-1.7B RLM scaffold: 10.0% accuracy
+
+These numbers establish only that the method runs. They do not support the core claim because the RLM is below the direct baseline. The current turn fixed the Qwen chat formatting and is resubmitting a smoke job.
 
 ## Deviations from Paper
 

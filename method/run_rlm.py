@@ -138,7 +138,6 @@ class LocalModel:
                  temperature: float = 0.0) -> tuple[str, int]:
         """Generate response and return (text, num_tokens_generated)."""
         import torch
-        from transformers import AutoTokenizer
 
         inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True,
                                 max_length=MAX_MODEL_LEN)
@@ -160,6 +159,30 @@ class LocalModel:
         text = self.tokenizer.decode(gen_tokens, skip_special_tokens=True)
         num_tokens = len(gen_tokens)
         return text, num_tokens
+
+    def generate_messages(
+        self,
+        messages: list[dict[str, str]],
+        max_new_tokens: int = 512,
+        temperature: float = 0.0,
+    ) -> tuple[str, int]:
+        """Generate from chat messages using the model's native chat template."""
+        try:
+            prompt = self.tokenizer.apply_chat_template(
+                messages,
+                tokenize=False,
+                add_generation_prompt=True,
+                enable_thinking=False,
+            )
+        except TypeError:
+            prompt = self.tokenizer.apply_chat_template(
+                messages,
+                tokenize=False,
+                add_generation_prompt=True,
+            )
+        except Exception:
+            prompt = _build_prompt_from_messages(messages)
+        return self.generate(prompt, max_new_tokens=max_new_tokens, temperature=temperature)
 
 
 # =============================================================================
@@ -273,6 +296,9 @@ for i, line in enumerate(context.split('\\n')):
     if 'password' in line.lower() or 'secret' in line.lower() or 'code' in line.lower():
         print(f"Line {i}: {line}")
 ```
+If the question asks for an exact hidden/secret fact, search all lines for
+secret/password/key/token/code/passphrase phrases and set `Final` to the full
+matching sentence, not just the code.
 
 For aggregation tasks, parse all records in Python and set Final to the answer:
 ```repl
@@ -360,13 +386,10 @@ def run_rlm(
         for entry in history[-20:]:  # Keep last 20 turns
             messages.append(entry)
 
-        # Build prompt for generation
-        prompt = _build_prompt_from_messages(messages)
-
         # Generate
         start = time.time()
-        raw_response, n_tokens = model.generate(
-            prompt,
+        raw_response, n_tokens = model.generate_messages(
+            messages,
             max_new_tokens=max_new_tokens,
             temperature=0.0,
         )
@@ -453,17 +476,22 @@ def run_baseline(
     max_new_tokens: int = 512,
 ) -> tuple[str, float, int]:
     """Run baseline: direct model call without RLM scaffolding."""
-    prompt = (
-        "You are given a document. Read it carefully and answer the question.\n\n"
-        f"Document:\n{context[:80000]}\n\n"  # Truncate to fit
-        f"Question: {question}\n\n"
-        "Answer the question based ONLY on the document. "
-        "If the answer is not in the document, say 'I could not find the answer.'\n\n"
-        "Answer:"
-    )
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You answer questions from the provided document only. If the "
+                "answer is absent, say exactly: I could not find the answer."
+            ),
+        },
+        {
+            "role": "user",
+            "content": f"Document:\n{context[:80000]}\n\nQuestion: {question}",
+        },
+    ]
 
     start_time = time.time()
-    response, tokens = model.generate(prompt, max_new_tokens=max_new_tokens, temperature=0.0)
+    response, tokens = model.generate_messages(messages, max_new_tokens=max_new_tokens, temperature=0.0)
     execution_time = time.time() - start_time
 
     return response.strip(), execution_time, tokens
