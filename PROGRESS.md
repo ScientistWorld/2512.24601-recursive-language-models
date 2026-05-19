@@ -64,6 +64,8 @@ Job `d1befcf3-242` produced the first OOLONG aggregation artifacts. The direct b
 
 Job `b883c2a8-332` still did not support `core_claim`. The RLM root generated a valid recursive aggregation loop over all OOLONG `Instance:` lines and made 290 `llm_query()` sub-calls, but it improvised a sub-call prompt that asked for classification while its own parser required `COUNT=<integer>`. As a result, no returned text matched the parser and the final count was 0. I patched the RLM scaffold to detect TREC/OOLONG count sub-calls, prepend the missing machine-readable count contract, and save representative sub-call prompt/reply samples in the trace for the next audit.
 
+Job `aea98484-eed` showed the count contract worked mechanically: the RLM produced a nonzero OOLONG aggregate with 290 recursive sub-calls and predicted 287, while the direct baseline remained at 0.0. This is still far from the gold count 854. The trace samples revealed why: the root-generated code split an f-string expression across literal strings, leaving `{target}` uninterpolated in the sub-call prompt. I patched the recursive sub-call wrapper to recover the quoted target from the original user question and replace literal `{target}` placeholders before asking the local model to classify chunks.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).

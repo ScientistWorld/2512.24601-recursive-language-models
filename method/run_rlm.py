@@ -202,7 +202,13 @@ def is_trec_count_subcall(prompt: str) -> bool:
     return "target class:" in low and "instance:" in low and ("classify" in low or "count" in low)
 
 
-def enforce_count_subcall_contract(prompt: str) -> str:
+def extract_quoted_target(text: str) -> str | None:
+    """Extract a quoted category target from questions such as "about 'location'"."""
+    m = re.search(r"'([^']+)'", text)
+    return m.group(1).strip() if m else None
+
+
+def enforce_count_subcall_contract(prompt: str, target_class: str | None = None) -> str:
     """
     Make the recursive subproblem's output contract explicit.
 
@@ -212,8 +218,14 @@ def enforce_count_subcall_contract(prompt: str) -> str:
     and the local LM still classifies each chunk, but subcalls receive the
     machine-readable contract the REPL code expects.
     """
+    target_line = (
+        f"Target class to count: {target_class}\n"
+        if target_class
+        else "Target class to count: the target class named in the caller prompt.\n"
+    )
     return (
         "Task: count entries in a chunk of TREC-style questions.\n"
+        f"{target_line}"
         "Read only the question text after each `Instance:` marker; ignore Date and User fields.\n"
         "Use exactly these coarse classes:\n"
         "- location: places, cities, countries, regions, coordinates, universities, where questions.\n"
@@ -470,13 +482,16 @@ def run_rlm(
     sub_calls = 0
     subcall_samples: list[dict[str, str]] = []
     trace: list[dict[str, str]] = []
+    question_target = extract_quoted_target(question)
 
     def llm_query(prompt: str, max_new_tokens: int = 256) -> str:
         nonlocal total_tokens, total_time, sub_calls
         sub_calls += 1
         sub_prompt = str(prompt)
         if is_trec_count_subcall(sub_prompt):
-            sub_prompt = enforce_count_subcall_contract(sub_prompt)
+            if question_target:
+                sub_prompt = sub_prompt.replace("{target}", question_target)
+            sub_prompt = enforce_count_subcall_contract(sub_prompt, question_target)
             max_new_tokens = max(max_new_tokens, 64)
         start = time.time()
         text, n_tokens = model.generate_messages(
@@ -498,7 +513,7 @@ def run_rlm(
         reply = strip_thinking(text)
         if len(subcall_samples) < 12:
             subcall_samples.append({
-                "prompt": sub_prompt[:700],
+                "prompt": sub_prompt[:2000],
                 "reply": reply[:300],
             })
         return reply

@@ -23,5 +23,10 @@
 - Job `b883c2a8-332` confirmed the RLM now makes many recursive OOLONG sub-calls (290), but the root-generated sub-call prompt omitted the `COUNT=<integer>` output contract and the parser therefore accumulated 0.
 - Added a scaffold-level count-subcall contract for TREC/OOLONG chunks and trace samples of sub-call prompts/replies so the next run can audit the recursive classification behavior directly.
 
+### [2026-05-19 00:00] - method_runs
+- Job `aea98484-eed` improved the OOLONG failure from 0 to 287, but still missed the gold count 854 and does not support `core_claim`.
+- Trace samples showed the root-generated REPL code accidentally left `{target}` literal in the sub-call prompt, so sub-calls counted an unspecified class.
+- Patched the recursive sub-call wrapper to recover the quoted target from the original question and inject it into TREC/OOLONG count prompts.
+
 ## Stop Justification
 - Not stopped. The next submitted job tests whether the implementation can support `core_claim` beyond retrieval.

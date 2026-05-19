@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Job b883c2a8-332 made 290 recursive OOLONG sub-calls but returned 0 because the generated sub-call prompt did not enforce the COUNT=<integer> contract. This retry keeps milestone at method_runs and tests scaffold-level COUNT contract enforcement plus trace sampling of sub-call replies."
+notes: "Job aea98484-eed improved OOLONG from 0 to 287 via 290 recursive sub-calls, but trace samples showed generated code left {target} uninterpolated in sub-call prompts. This retry keeps milestone at method_runs and injects the quoted target from the original question into OOLONG count subcalls."
