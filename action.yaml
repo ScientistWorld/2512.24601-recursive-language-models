@@ -1,8 +1,6 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 1
-test: true
-milestone: core_claim_plus
-notes: "Job 9153a167-88f restored OOLONG to 29.8471 vs baseline 0.0 but regressed OOLONG-Pairs because explicit USERS prompts were caught by count routing. This job preserves the good S-NIAH/OOLONG artifacts and reruns only OOLONG-Pairs after excluding USERS prompts from count detection."
+action: done
+milestone: majority
+notes: "Job 0dc57337-156 fixed OOLONG-Pairs: baseline F1 stayed 0.0 and RLM reached 33.8679 with 352 recursive sub-calls. Final scores also preserve S-NIAH baseline 3.3333 vs RLM 100.0 and scaled OOLONG baseline 0.0 vs RLM 29.8471, covering three of four reference experiment groups. Remaining gaps are BrowseComp, exact paper-scale OOLONG, and fine-tuned RLM variants."

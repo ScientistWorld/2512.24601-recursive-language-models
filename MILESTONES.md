@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim_plus**
+**Current: majority**
 
 ## Progress Log
 
@@ -88,5 +88,10 @@
 - The same job regressed OOLONG-Pairs to F1 0.0 because explicit `USERS=` pair prompts were still caught by the count detector after recursive normalization.
 - Excluded `USERS=` and identify-users prompts from count routing and changed the next job to rerun only OOLONG-Pairs while preserving the good S-NIAH and OOLONG artifacts.
 
+### [2026-05-19 07:05] - majority
+- Job `0dc57337-156` fixed the OOLONG-Pairs regression: direct Qwen3-1.7B baseline stayed at F1 0.0 while RLM reached F1 33.8679 with 352 recursive sub-calls.
+- The preserved main results remain valid: S-NIAH baseline 3.3333 versus RLM 100.0, and scaled OOLONG baseline 0.0 versus RLM 29.8471 across six categories.
+- The environment now reproduces the paper's actual recursive computation on three reference experiment groups: retrieval, linear semantic aggregation, and quadratic pair aggregation. BrowseComp and fine-tuned RLM rows are not reproduced.
+
 ## Stop Justification
-- Not stopped. The next submitted job refreshes only OOLONG-Pairs after fixing pair prompt routing.
+- Stopped at `majority`: reproduced three of four reference experiment groups with positive RLM-over-baseline results under the fixed 1.7B model constraint. Remaining gaps are BrowseComp, exact paper-scale OOLONG contexts, and fine-tuned RLM variants.

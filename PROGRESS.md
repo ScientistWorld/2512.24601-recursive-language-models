@@ -90,6 +90,8 @@ Job `4ddd1e8c-b8c` restored a positive combined result but exposed a detector-or
 
 Job `9153a167-88f` restored the best main OOLONG reproduction: direct baseline stayed 0.0 and RLM scored 29.8471 over the six scaled OOLONG count categories. The count-versus-user routing fix worked for OOLONG, but it routed pair child prompts through the count path because normalized `USERS=` prompts also contain `Target class:` and `Classify...`. OOLONG-Pairs therefore regressed to F1 0.0. I excluded explicit `USERS=` and identify-users prompts from the count detector, and the next job reruns only OOLONG-Pairs while preserving the now-good S-NIAH and OOLONG artifacts. The retry script now fails fast if those preserved artifacts are missing, so it cannot accidentally replace the current `core_claim_plus` evidence with a pair-only score file.
 
+Job `0dc57337-156` repaired the OOLONG-Pairs regression and brings the reproduction to `majority`. Direct Qwen3-1.7B baseline remained at F1 0.0, while RLM reached F1 33.8679 on the one-instance pairwise smoke with 352 recursive sub-calls. The preserved S-NIAH and scaled OOLONG results are still in `scoring/scores.json`: S-NIAH baseline 3.3333 versus RLM 100.0, and scaled OOLONG baseline 0.0 versus RLM 29.8471 over six categories. This covers retrieval, linear semantic aggregation, and quadratic pair aggregation, all with the paper's recursive REPL plus `llm_query()` computation rather than a surrogate.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
@@ -98,10 +100,11 @@ Job `9153a167-88f` restored the best main OOLONG reproduction: direct baseline s
 4. **No fine-tuning**: Reproducing RLM scaffold only, not fine-tuned RLM-Qwen3-8B.
 5. **Synthetic TREC cleanup**: The substitute OOLONG generator uses unambiguous expected-answer-type templates. This preserves the benchmark's semantic aggregation goal while avoiding label noise from templates whose wording contradicted their stored category.
 6. **Scaled OOLONG smoke context**: The local core-claim OOLONG run uses about 10K estimated tokens instead of the paper's ~131K-token setting. This was introduced only after repeated full-size runs with the actual RLM procedure produced small relative but large absolute count errors that scored as zero under the paper's exponential numerical metric.
-7. **OOLONG-Pairs smoke scope**: The next secondary run covers one pairwise instance first. This keeps the procedure faithful while limiting the first O(N^2) experiment to a test-node job.
+7. **OOLONG-Pairs smoke scope**: The secondary run covers one pairwise instance. This keeps the procedure faithful while limiting the first O(N^2) experiment to a test-node job.
 
 ## Remaining
 
-1. Retry the OOLONG-Pairs smoke after excluding user-set prompts from count routing
-2. Improve scaled OOLONG six-category aggregation stability, especially abbreviation and description categories
-3. Implement more paper table rows only if the same algorithmic scaffold remains intact
+1. BrowseComp is not reproduced; it is the only reference experiment group without a local score.
+2. Fine-tuned RLM rows are not reproduced.
+3. Exact paper-scale OOLONG contexts remain larger than the final local smoke setting; the scaled setting still exceeds the 1.7B model context and preserves recursive semantic aggregation.
+4. Scaled OOLONG stability can still improve, especially abbreviation and description categories.
