@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: majority
-notes: "Verified existing RLM reproduction at majority: recursive REPL method scored against direct baselines on S-NIAH, scaled OOLONG, and OOLONG-Pairs; validate.py --compare passes."
+notes: "Final verification passed after documentation, portability, and evaluator-reusability cleanup; majority gym is ready with scaled synthetic limitations."

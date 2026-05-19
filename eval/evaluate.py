@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Evaluation driver for the RLM paper reproduction.
+Evaluation driver for the long-context reasoning reproduction gym.
 
 Loads raw model outputs from JSON result files, computes task-specific
 metrics (S-NIAH accuracy, OOLONG score, OOLONG-Pairs F1), and writes
@@ -37,9 +37,9 @@ from eval import metrics
 # Configuration
 # ---------------------------------------------------------------------------
 
-# Mapping from result filename prefix -> (experiment_key, metric_fn)
-# The prefix is the filename stem with any _rlm/_base/_baseline suffix stripped.
-# Both base and RLM variants of each experiment are supported automatically.
+# Mapping from canonical result filename prefix -> (experiment_key, metric_fn).
+# Method identifiers are parsed from the remaining part of the filename so
+# future methods can be scored without modifying eval code.
 # experiment_key must match the keys in scoring/reference.json (or the
 # experiment section the scoring framework expects for this paper).
 _RESULT_FILE_PREFIXES: dict[str, tuple[str, str]] = {
@@ -54,11 +54,15 @@ _EXPERIMENT_DATASETS = {
     "oolong_pairs": "oolong_pairs",
 }
 
-# Model name variants written to scores.json. These are local scaled
-# reproduction rows; the paper reports Qwen3-8B, Qwen3-Coder, and GPT-5 rows,
-# not Qwen3-1.7B accuracy numbers.
 RLM_MODEL_NAME = "local_qwen3_1.7b_rlm"
 BASE_MODEL_NAME = "local_qwen3_1.7b_base"
+_KNOWN_METHOD_ALIASES = {
+    "": BASE_MODEL_NAME,
+    "base": BASE_MODEL_NAME,
+    "baseline": BASE_MODEL_NAME,
+    "direct": BASE_MODEL_NAME,
+    "rlm": RLM_MODEL_NAME,
+}
 MODEL_PARAMS_B = {
     RLM_MODEL_NAME: 1.7,
     BASE_MODEL_NAME: 1.7,
@@ -289,41 +293,42 @@ def compute_metric(results: list[dict], metric_name: str) -> float:
     return dispatch[metric_name](results)
 
 
-# Regex to detect variant markers in filename stems; used by both
-# _get_model_variant and _strip_variant so they are always in sync.
-_VARIANT_RE = re.compile(r"_(?:rlm|base|baseline)(?=_)|(?:_rlm|_base|_baseline)$", re.IGNORECASE)
+def _canonical_method_name(method_token: str) -> str:
+    """Return the score key for a filename method token."""
+    token = re.sub(r"[^a-zA-Z0-9_.-]+", "_", method_token.strip().lower()).strip("_")
+    return _KNOWN_METHOD_ALIASES.get(token, token)
 
 
-def _get_model_variant(stem: str) -> str:
+def _parse_result_filename(stem: str) -> tuple[str, str] | None:
     """
-    Determine model variant from a result filename stem.
+    Parse a result filename stem into (experiment_prefix, method_name).
 
-    Convention:
-      - foo_results           -> baseline
-      - foo_rlm_results       -> RLM method
-      - foo_base_results      -> baseline
-      - foo_baseline_results  -> baseline
-      - foo_results_rlm       -> RLM method (marker at end)
+    Supported patterns:
+      sniah_results.json                    -> baseline
+      sniah_rlm_results.json                -> reproduced method alias
+      sniah_results_rlm.json                -> reproduced method alias
+      sniah_results_my_new_method.json      -> my_new_method
+      oolong_pairs_results_candidate.json   -> candidate
     """
     stem_lower = stem.lower()
-    # Check for variant markers anywhere in the stem (middle or at end)
-    if "_rlm" in stem_lower:
-        return RLM_MODEL_NAME
-    return BASE_MODEL_NAME
+    for prefix in sorted(_RESULT_FILE_PREFIXES, key=len, reverse=True):
+        prefix_lower = prefix.lower()
+        dataset_prefix = prefix_lower.removesuffix("_results")
 
+        if stem_lower == prefix_lower:
+            return prefix, _canonical_method_name("")
 
-def _strip_variant(stem: str) -> str:
-    """
-    Strip the _rlm/_base/_baseline marker from a filename stem,
-    returning the experiment-key prefix (e.g. "sniah_results").
+        suffix_marker = f"{prefix_lower}_"
+        if stem_lower.startswith(suffix_marker):
+            token = stem_lower[len(suffix_marker) :]
+            return prefix, _canonical_method_name(token)
 
-    Handles marker appearing anywhere in the stem:
-      sniah_rlm_results  -> sniah_results
-      sniah_results_rlm  -> sniah_results
-      sniah_base_results -> sniah_results
-      sniah_results      -> sniah_results
-    """
-    return _VARIANT_RE.sub("", stem)
+        middle_prefix = f"{dataset_prefix}_"
+        if stem_lower.startswith(middle_prefix) and stem_lower.endswith("_results"):
+            token = stem_lower[len(middle_prefix) : -len("_results")]
+            return prefix, _canonical_method_name(token)
+
+    return None
 
 
 def build_scores_json(
@@ -334,8 +339,8 @@ def build_scores_json(
     Load all result files, compute metrics, and assemble the scores dict.
 
     Files are discovered dynamically: any JSON file in results_dir whose
-    stripped filename matches a known experiment prefix is evaluated.
-    Both baseline and RLM variants are supported per experiment.
+    filename matches a known experiment prefix is evaluated. The method key
+    is read from the filename so alternative methods can be scored directly.
 
     Supported filename patterns:
       sniah_results.json           -> sniah_retrieval, baseline
@@ -343,7 +348,8 @@ def build_scores_json(
       oolong_results.json          -> oolong_aggregation, baseline
       oolong_rlm_results.json      -> oolong_aggregation, RLM method
       oolong_pairs_results.json    -> oolong_pairs, baseline
-      oolong_pairs_rlm_results.json -> oolong_pairs, RLM method
+      oolong_pairs_rlm_results.json -> oolong_pairs, reproduced method
+      oolong_pairs_results_new.json -> oolong_pairs, method key "new"
 
     Args:
         results_dir: Directory containing result JSON files.
@@ -362,15 +368,15 @@ def build_scores_json(
 
     for filepath in json_files:
         stem = filepath.stem
-        stripped = _strip_variant(stem)
+        parsed = _parse_result_filename(stem)
 
-        if stripped not in _RESULT_FILE_PREFIXES:
+        if parsed is None:
             if verbose:
                 print(f"  [SKIP] {filepath.name}: no matching experiment")
             continue
 
-        exp_key, metric_fn_name = _RESULT_FILE_PREFIXES[stripped]
-        model_name = _get_model_variant(stem)
+        prefix, model_name = parsed
+        exp_key, metric_fn_name = _RESULT_FILE_PREFIXES[prefix]
         dataset_name = _EXPERIMENT_DATASETS[exp_key]
 
         # Load results
@@ -397,7 +403,7 @@ def build_scores_json(
 
         result_metrics = {
             primary_metric: round(score, 4),
-            "model_params_B": MODEL_PARAMS_B.get(model_name, 1.7),
+            "model_params_B": round(_model_params(results, model_name), 4),
             "generated_tokens_avg": round(_average_numeric(results, "tokens_used"), 4),
             "root_calls_avg": round(_average_calls(results, model_name, "root_calls"), 4),
             "sub_calls_avg": round(_average_calls(results, model_name, "sub_calls"), 4),
@@ -529,6 +535,14 @@ def _average_numeric(results: list[dict], field: str) -> float:
     return sum(values) / len(values)
 
 
+def _model_params(results: list[dict], model_name: str) -> float:
+    """Use artifact-reported parameter count when present, else known local defaults."""
+    observed = _average_numeric(results, "model_params_B")
+    if observed:
+        return observed
+    return MODEL_PARAMS_B.get(model_name, 1.7)
+
+
 def _average_calls(results: list[dict], model_name: str, field: str) -> float:
     """Average call counters, with conservative fallbacks for older artifacts."""
     values = []
@@ -538,10 +552,7 @@ def _average_calls(results: list[dict], model_name: str, field: str) -> float:
             values.append(float(value))
             continue
         if field == "root_calls":
-            if model_name == RLM_MODEL_NAME:
-                values.append(float(item.get("num_iterations") or 0))
-            else:
-                values.append(1.0)
+            values.append(float(item.get("num_iterations") or 1))
         elif field == "sub_calls":
             values.append(0.0)
     if not values:

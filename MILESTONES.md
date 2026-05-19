@@ -93,5 +93,10 @@
 - The preserved main results remain valid: S-NIAH baseline 3.3333 versus RLM 100.0, and scaled OOLONG baseline 0.0 versus RLM 29.8471 across six categories.
 - The environment now reproduces the paper's actual recursive computation on three reference experiment groups: retrieval, linear semantic aggregation, and quadratic pair aggregation. BrowseComp and fine-tuned RLM rows are not reproduced.
 
+### [2026-05-19 10:11] - majority
+- Final verification kept the milestone at `majority`.
+- Cleaned method-agnostic documentation, removed the remaining `/shared/` portability reference, and made the top-level evaluator preserve arbitrary future method keys.
+- Re-ran `bash scripts/evaluate.sh checkpoints` and `python validate.py --compare`; both complete successfully.
+
 ## Stop Justification
 - Completed at milestone `majority`.
