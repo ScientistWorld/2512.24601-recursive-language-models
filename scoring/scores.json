@@ -1,5 +1,47 @@
 {
   "experiments": {
+    "oolong_pairs": {
+      "description": "OOLONG-Pairs: Quadratic-complexity task requiring pairwise aggregation of all entries. ~32K tokens. O(N^2) processing complexity.",
+      "primary_metric": "f1",
+      "metrics": {
+        "f1": {
+          "higher_is_better": true,
+          "coefficient": 1.0
+        },
+        "model_params_B": {
+          "higher_is_better": false,
+          "coefficient": -0.05
+        },
+        "generated_tokens_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.1
+        },
+        "root_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05
+        },
+        "sub_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05
+        }
+      },
+      "results": {
+        "local_qwen3_1.7b_base": {
+          "f1": 0.0,
+          "model_params_B": 1.7,
+          "generated_tokens_avg": 512.0,
+          "root_calls_avg": 1.0,
+          "sub_calls_avg": 0.0
+        },
+        "local_qwen3_1.7b_rlm": {
+          "f1": 22.9557,
+          "model_params_B": 1.7,
+          "generated_tokens_avg": 1204.0,
+          "root_calls_avg": 1.0,
+          "sub_calls_avg": 186.0
+        }
+      }
+    },
     "oolong_aggregation": {
       "description": "OOLONG (trec_coarse split): Long-context reasoning benchmark requiring semantic transformation of input chunks then aggregation. ~131K tokens. Linear O(N) processing complexity.",
       "primary_metric": "accuracy",
@@ -34,11 +76,11 @@
           "sub_calls_avg": 0.0
         },
         "local_qwen3_1.7b_rlm": {
-          "accuracy": 29.8465,
+          "accuracy": 0.0,
           "model_params_B": 1.7,
-          "generated_tokens_avg": 1687.8333,
+          "generated_tokens_avg": 790.8333,
           "root_calls_avg": 1.0,
-          "sub_calls_avg": 108.0
+          "sub_calls_avg": 94.5
         }
       }
     },
