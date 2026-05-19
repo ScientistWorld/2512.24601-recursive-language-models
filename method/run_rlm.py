@@ -312,6 +312,11 @@ For aggregation tasks, parse all records in Python and set Final to the answer:
 Final = "answer string"
 ```
 
+For semantic aggregation tasks where each line must be classified, batch the
+lines and call `llm_query()` from inside a Python loop. Ask sub-calls to return
+machine-readable numbers or compact JSON, then aggregate the returned values in
+the REPL. Keep chunks small enough for the sub-model context.
+
 Stop by assigning the Python variable Final in a repl block, or by outputting:
 ```final
 FINAL(answer string)
@@ -342,6 +347,45 @@ RLM_FEW_SHOT_MESSAGES = [
             "        if cleaned and not cleaned.startswith('[Document'):\n"
             "            Final = cleaned\n"
             "            break\n"
+            "```\n"
+        ),
+    },
+    {
+        "role": "user",
+        "content": (
+            "Question: Count how many entries are about 'location'.\n\n"
+            "REPL variables: context (str, 500000 characters), question (str), llm_query(prompt) -> str.\n"
+            "Context metadata: 6400 lines. First 5 line lengths: [75, 91, 80, 88, 86].\n"
+            "Write Python to inspect `context`. Keep printed output concise."
+        ),
+    },
+    {
+        "role": "assistant",
+        "content": (
+            "```repl\n"
+            "import re, json\n"
+            "target = re.search(r\"'([^']+)'\", question).group(1)\n"
+            "lines = [line for line in context.splitlines() if 'Instance:' in line]\n"
+            "category_guide = '''Classify each question into exactly one TREC coarse class:\n"
+            "location: places, cities, countries, regions, coordinates, where questions.\n"
+            "numeric: counts, years, dates, durations, measurements, percentages.\n"
+            "entity: named things, products, formulas, titles, organizations, species.\n"
+            "description: definitions, explanations, properties, causes, roles.\n"
+            "abbreviation: acronyms, expansions, short forms.\n"
+            "human: people, inventors, founders, authors, leaders, award recipients.'''\n"
+            "total = 0\n"
+            "chunk_size = 120\n"
+            "for start in range(0, len(lines), chunk_size):\n"
+            "    chunk = '\\n'.join(lines[start:start+chunk_size])\n"
+            "    prompt = (category_guide + f\"\\n\\nTarget class: {target}\\n\"\n"
+            "              \"Count how many lines in this chunk belong to the target class. \"\n"
+            "              \"Return only the integer count.\\n\\n\" + chunk)\n"
+            "    reply = llm_query(prompt, max_new_tokens=32)\n"
+            "    m = re.search(r\"\\d+\", reply)\n"
+            "    if m:\n"
+            "        total += int(m.group(0))\n"
+            "    print(f\"processed {min(start+chunk_size, len(lines))}/{len(lines)}; subtotal={total}\")\n"
+            "Final = str(total)\n"
             "```\n"
         ),
     },
@@ -382,7 +426,20 @@ def run_rlm(
     def llm_query(prompt: str, max_new_tokens: int = 256) -> str:
         nonlocal total_tokens, total_time
         start = time.time()
-        text, n_tokens = model.generate(str(prompt), max_new_tokens=max_new_tokens, temperature=0.0)
+        text, n_tokens = model.generate_messages(
+            [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a precise sub-call inside a recursive language model. "
+                        "Follow the caller's requested output format exactly."
+                    ),
+                },
+                {"role": "user", "content": str(prompt)},
+            ],
+            max_new_tokens=max_new_tokens,
+            temperature=0.0,
+        )
         total_time += time.time() - start
         total_tokens += n_tokens
         return text.strip()

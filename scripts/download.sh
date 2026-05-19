@@ -25,7 +25,11 @@ if [ -e "$MODEL_PATH" ]; then
     echo "Qwen3-1.7B model found at $MODEL_PATH"
 else
     echo "Downloading Qwen3-1.7B model from HuggingFace..."
-    huggingface-cli download Qwen/Qwen3-1.7B --local-dir "$MODEL_PATH"
+    if command -v huggingface-cli >/dev/null 2>&1; then
+        huggingface-cli download Qwen/Qwen3-1.7B --local-dir "$MODEL_PATH"
+    else
+        uv tool run --from huggingface-hub huggingface-cli download Qwen/Qwen3-1.7B --local-dir "$MODEL_PATH"
+    fi
     echo "Model downloaded to $MODEL_PATH"
 fi
 

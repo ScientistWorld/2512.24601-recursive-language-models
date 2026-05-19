@@ -11,16 +11,22 @@
         "model_params_B": {
           "higher_is_better": false,
           "coefficient": -0.05
+        },
+        "generated_tokens_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.1
         }
       },
       "results": {
         "local_qwen3_1.7b_base": {
           "accuracy": 3.3333,
-          "model_params_B": 1.7
+          "model_params_B": 1.7,
+          "generated_tokens_avg": 344.3333
         },
         "local_qwen3_1.7b_rlm": {
           "accuracy": 100.0,
-          "model_params_B": 1.7
+          "model_params_B": 1.7,
+          "generated_tokens_avg": 94.0
         }
       }
     }

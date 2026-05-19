@@ -17,8 +17,7 @@ echo "=== Running Baseline Method ==="
 # Run baseline experiments
 python method/run_rlm.py \
     --dataset all \
-    --method baseline \
-    --skip-server-start
+    --method baseline
 
 echo ""
 echo "=== Running evaluation ==="

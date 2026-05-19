@@ -68,6 +68,7 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
         "metrics": {
             "accuracy": {"higher_is_better": True, "coefficient": 1.0},
             "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
+            "generated_tokens_avg": {"higher_is_better": False, "coefficient": -0.1},
         },
     },
     "oolong_aggregation": {
@@ -80,6 +81,7 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
         "metrics": {
             "accuracy": {"higher_is_better": True, "coefficient": 1.0},
             "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
+            "generated_tokens_avg": {"higher_is_better": False, "coefficient": -0.1},
         },
     },
     "oolong_pairs": {
@@ -91,6 +93,7 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
         "metrics": {
             "f1": {"higher_is_better": True, "coefficient": 1.0},
             "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
+            "generated_tokens_avg": {"higher_is_better": False, "coefficient": -0.1},
         },
     },
 }
@@ -317,9 +320,21 @@ def build_scores_json(
         experiments[exp_key]["results"][model_name] = {
             primary_metric: round(score, 4),
             "model_params_B": MODEL_PARAMS_B.get(model_name, 1.7),
+            "generated_tokens_avg": round(_average_numeric(results, "tokens_used"), 4),
         }
 
     return {"experiments": experiments}
+
+
+def _average_numeric(results: list[dict], field: str) -> float:
+    values = []
+    for item in results:
+        value = item.get(field)
+        if isinstance(value, (int, float)):
+            values.append(float(value))
+    if not values:
+        return 0.0
+    return sum(values) / len(values)
 
 
 # ---------------------------------------------------------------------------

@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: pending
+action: submit
 gpus: 1
-test: false
+test: true
 milestone: method_runs
-notes: ""
+notes: "Audit found S-NIAH alone is too narrow for core_claim. This job keeps the working S-NIAH scaffold and adds a one-instance OOLONG semantic aggregation run with token-use scoring to test recursive sub-calls beyond retrieval."

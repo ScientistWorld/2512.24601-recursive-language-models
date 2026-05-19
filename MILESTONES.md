@@ -4,5 +4,10 @@
 
 ## Progress Log
 
+### [2026-05-19 00:00] - method_runs
+- The RLM scaffold runs end-to-end on S-NIAH using Qwen3-1.7B.
+- Direct baseline scored 3.3333% accuracy on 30 S-NIAH instances; RLM scored 100.0% using the same model-size constraint.
+- A stricter audit found that S-NIAH alone is not enough for `core_claim`; the next job adds a non-retrieval OOLONG aggregation run and token-use scoring.
+
 ## Stop Justification
-- Completed at milestone `method_runs`.
+- Not stopped. The next submitted job tests whether the implementation can support `core_claim` beyond retrieval.

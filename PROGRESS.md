@@ -44,10 +44,12 @@ Latest committed scores are from a pre-audit S-NIAH run:
 - Qwen3-1.7B direct baseline: 16.7% accuracy on the 6-example smoke set
 - Qwen3-1.7B RLM scaffold: 0.0% accuracy on the 6-example smoke set
 
-The current reproduced S-NIAH result supports the core claim on the minimum benchmark:
+The current reproduced S-NIAH result supports `method_runs` and a narrow retrieval claim:
 - Qwen3-1.7B direct baseline: 3.33% accuracy on 30 S-NIAH examples
 - Qwen3-1.7B RLM scaffold: 100.0% accuracy on the same 30 examples
 - Model-size constraint: both methods use the same 1.7B-parameter base model
+
+A stricter audit found that this is not enough for `core_claim`: it covers only O(1) retrieval, does not demonstrate recursive sub-calls on semantic aggregation, and did not score token/cost constraints. The next submitted job adds OOLONG aggregation and records average generated tokens as a constraint metric.
 
 The 2026-05-19 job showed the root model answered from the preview/metadata instead of reliably emitting REPL code. The next job removes content previews, adds a concrete REPL few-shot trajectory, records RLM traces in result artifacts, and evaluates all 30 S-NIAH instances across the generated length scales.
 

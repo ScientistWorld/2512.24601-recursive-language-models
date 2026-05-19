@@ -7,16 +7,10 @@ S-NIAH (Single Needle-in-a-Haystack): Retrieve a specific hidden fact embedded i
 - **Baseline target**: <10% accuracy (base Qwen3-8B fails on long contexts)
 - **Method target**: >20% accuracy (RLM should substantially outperform baseline)
 
-## Primary: oolong_aggregation
+## Future Expansion: oolong_aggregation
 OOLONG (trec_coarse split): Semantically transform and aggregate entries in a large document (~131K chars). Requires linear O(N) processing of all entries.
-- **Metric**: accuracy (higher is better)
-- **Constraint metric**: model_params_B (lower is better; prevents substituting a larger model for the method)
-- **Baseline target**: ~0% accuracy (base model fails)
-- **Method target**: >20% accuracy
+This is implemented in the data and evaluator, but it is not included in the current reproduced `scores.json`. Add it to TARGETS only after a successful run writes corresponding baseline and method scores.
 
-## Primary: oolong_pairs
+## Future Expansion: oolong_pairs
 OOLONG-Pairs: Pairwise aggregation over all entries (~32K chars). Requires quadratic O(N^2) processing of all entry pairs.
-- **Metric**: F1 score (higher is better)
-- **Constraint metric**: model_params_B (lower is better; prevents substituting a larger model for the method)
-- **Baseline target**: ~0% F1 (base model fails)
-- **Method target**: >3% F1
+This is implemented in the data and evaluator, but it is not included in the current reproduced `scores.json`. Add it to TARGETS only after a successful run writes corresponding baseline and method scores.

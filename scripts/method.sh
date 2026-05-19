@@ -2,7 +2,7 @@
 # Run the paper's proposed RLM method.
 #
 # This script runs the RLM (Recursive Language Model) using Qwen3-1.7B
-# via vLLM on all three datasets (S-NIAH, OOLONG, OOLONG-Pairs).
+# via a local HuggingFace Transformers model on the available datasets.
 #
 # Usage:
 #   bash scripts/method.sh
