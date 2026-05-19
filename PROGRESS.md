@@ -78,6 +78,8 @@ Job `3abd2ada-a16` showed one more scaffold bug rather than a negative result fo
 
 Job `290d75d5-291` restored `core_claim` on the scaled OOLONG semantic aggregation task. The direct Qwen3-1.7B baseline scored 0.0, while RLM predicted 63 for gold count 60, giving an OOLONG score of 42.1875 under the paper's exponential count metric. The trace records 108 recursive sub-calls and shows the REPL loop processing every `Instance:` line, classifying chunks, and aggregating returned counts. The next job expands the same setting to all six count categories to test whether the claim holds beyond one target class.
 
+Job `bf055687-998` reached `core_claim_plus` by expanding scaled OOLONG count aggregation to all six coarse categories. Baseline remained 0.0 and RLM averaged 17.3465 with the same model constraint. Per-category predictions were mixed: location 63/60, numeric 38/48, entity 76/74, description 114/82, abbreviation 53/97, and human 280/79. The human failure was a prompt-normalization gap: the root asked for `'human' or other`, which did not trigger the enforced label-list wrapper and made the model over-count. I patched detection for binary category prompts and clarified category definitions for abbreviation, description, and human questions before retrying the sweep.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
@@ -89,6 +91,6 @@ Job `290d75d5-291` restored `core_claim` on the scaled OOLONG semantic aggregati
 
 ## Remaining
 
-1. Expand scaled OOLONG aggregation from one count category to all six count categories
+1. Improve scaled OOLONG six-category aggregation stability, especially abbreviation, description, and human categories
 2. Extend to OOLONG-Pairs after OOLONG count aggregation is stable
 3. Implement more paper table rows only if the same algorithmic scaffold remains intact

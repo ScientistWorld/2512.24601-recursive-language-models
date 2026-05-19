@@ -205,6 +205,8 @@ def is_trec_count_subcall(prompt: str) -> bool:
         return False
     if "target class:" in low or "target class to count:" in low:
         return True
+    if "return exactly count=" in low and " or other" in low:
+        return True
     # Root-generated OOLONG code sometimes relies on the outer question for the
     # target and only sends a category guide plus a chunk. Those are still the
     # paper's recursive semantic classification subproblems and need the same
@@ -259,14 +261,14 @@ def build_count_prompt(questions: list[str], target_class: str | None) -> str:
     return (
         "Task: count entries in a chunk of TREC-style questions.\n"
         f"Target class to count: {target}\n"
-        "Classify by the expected answer type, not by incidental words inside names.\n"
+        "Classify by the question's main information need, not by dates, user IDs, or incidental names.\n"
         "Use these coarse classes:\n"
-        "- location: answer is a place, city, country, region, coordinate, university, state, or continent.\n"
-        "- numeric: answer is a count, year, date, duration, measurement, percentage, temperature, speed, or population.\n"
-        "- entity: answer is a non-person, non-place thing: product, formula, title, organization, species, object, or type.\n"
-        "- description: answer is an explanation, definition, property, cause, role, meaning, or process.\n"
-        "- abbreviation: answer expands or decodes an acronym, abbreviation, or short form.\n"
-        "- human: answer is a person, inventor, founder, author, leader, scientist, artist, explorer, or award recipient.\n"
+        "- location: where/place questions: city, country, region, coordinates, university, state, continent, birthplace.\n"
+        "- numeric: quantity/time questions: how many, year, date, duration, measurement, percentage, temperature, speed, population.\n"
+        "- entity: non-person object/name questions: product, formula, title, organization, species, object, instrument, type.\n"
+        "- description: explanatory questions: define, meaning, characteristics, theory, significance, properties, process, cause, role, apply.\n"
+        "- abbreviation: acronym/short-form questions: stand for, expand, full name, decode, represented by, abbreviation, term, full form.\n"
+        "- human: person questions: who, which person/individual/scientist/explorer/artist, inventor, founder, author, leader, recipient.\n"
         "Classify each numbered question into exactly one coarse class.\n"
         "Return exactly two lines and no other text:\n"
         "LABELS=<comma-separated class labels in question order>\n"
@@ -329,15 +331,15 @@ def enforce_count_subcall_contract(prompt: str, target_class: str | None = None)
     return (
         "Task: count entries in a chunk of TREC-style questions.\n"
         f"{target_line}"
-        "Classify by expected answer type, not incidental words in names or dates.\n"
+        "Classify by the question's main information need, not incidental words in names or dates.\n"
         "Read only the question text after each `Instance:` marker; ignore Date and User fields.\n"
         "Use these coarse classes:\n"
-        "- location: answer is a place, city, country, region, coordinate, university, state, or continent.\n"
-        "- numeric: answer is a count, year, date, duration, measurement, percentage, temperature, speed, or population.\n"
-        "- entity: answer is a non-person, non-place thing: product, formula, title, organization, species, object, or type.\n"
-        "- description: answer is an explanation, definition, property, cause, role, meaning, or process.\n"
-        "- abbreviation: answer expands or decodes an acronym, abbreviation, or short form.\n"
-        "- human: answer is a person, inventor, founder, author, leader, scientist, artist, explorer, or award recipient.\n"
+        "- location: where/place questions: city, country, region, coordinates, university, state, continent, birthplace.\n"
+        "- numeric: quantity/time questions: how many, year, date, duration, measurement, percentage, temperature, speed, population.\n"
+        "- entity: non-person object/name questions: product, formula, title, organization, species, object, instrument, type.\n"
+        "- description: explanatory questions: define, meaning, characteristics, theory, significance, properties, process, cause, role, apply.\n"
+        "- abbreviation: acronym/short-form questions: stand for, expand, full name, decode, represented by, abbreviation, term, full form.\n"
+        "- human: person questions: who, which person/individual/scientist/explorer/artist, inventor, founder, author, leader, recipient.\n"
         "Classify each entry into exactly one coarse class.\n"
         "Return exactly two lines and no other text:\n"
         "LABELS=<comma-separated class labels in entry order>\n"
@@ -528,12 +530,12 @@ RLM_FEW_SHOT_MESSAGES = [
             "target = re.search(r\"'([^']+)'\", question).group(1)\n"
             "lines = [line for line in context.splitlines() if 'Instance:' in line]\n"
             "category_guide = '''Classify each question into exactly one TREC coarse class:\n"
-            "location: places, cities, countries, regions, coordinates, where questions.\n"
-            "numeric: counts, years, dates, durations, measurements, percentages.\n"
-            "entity: named things, products, formulas, titles, organizations, species.\n"
-            "description: definitions, explanations, properties, causes, roles.\n"
-            "abbreviation: acronyms, expansions, short forms.\n"
-            "human: people, inventors, founders, authors, leaders, award recipients.'''\n"
+            "location: where/place questions: city, country, region, coordinates, university, state, continent, birthplace.\n"
+            "numeric: quantity/time questions: how many, year, date, duration, measurement, percentage, temperature, speed, population.\n"
+            "entity: non-person object/name questions: product, formula, title, organization, species, object, instrument, type.\n"
+            "description: explanatory questions: define, meaning, characteristics, theory, significance, properties, process, cause, role, apply.\n"
+            "abbreviation: acronym/short-form questions: stand for, expand, full name, decode, represented by, abbreviation, term, full form.\n"
+            "human: person questions: who, which person/individual/scientist/explorer/artist, inventor, founder, author, leader, recipient.'''\n"
             "total = 0\n"
             "chunk_size = 20\n"
             "for start in range(0, len(lines), chunk_size):\n"

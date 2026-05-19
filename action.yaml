@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: core_claim
-notes: "Job 290d75d5-291 restored core_claim on scaled OOLONG: baseline 0.0, RLM 63 vs gold 60, score 42.1875 with 108 recursive subcalls. This job expands to all six scaled OOLONG count categories (instances 0-5) to test core_claim_plus."
+milestone: core_claim_plus
+notes: "Job bf055687-998 expanded scaled OOLONG to six count categories: baseline 0.0, RLM 17.3465 average, but human/abbreviation/description were weak. This retry keeps core_claim_plus and tests broader binary-category subcall detection plus tighter category definitions on the same six-category sweep."

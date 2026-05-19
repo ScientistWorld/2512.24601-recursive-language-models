@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -58,5 +58,10 @@
 - Direct Qwen3-1.7B baseline scored 0.0, while RLM predicted 63 for gold 60 and achieved 42.1875 OOLONG score with the same 1.7B model.
 - The trace shows the paper's recursive computation: root REPL code iterated over all entries, made 108 recursive sub-calls, classified chunks, and aggregated counts.
 
+### [2026-05-19 06:11] - core_claim_plus
+- Job `bf055687-998` expanded scaled OOLONG to all six count categories.
+- The direct baseline remained 0.0; RLM scored 17.3465 average with the same 1.7B model, showing a positive multi-category semantic aggregation result.
+- Results were uneven: location and entity were strong, numeric was positive, while description, abbreviation, and human exposed category-prompt weaknesses. Patched the wrapper to catch binary "`target` or other" prompts and tightened category definitions.
+
 ## Stop Justification
-- Not stopped. The next submitted job expands OOLONG aggregation from one count category to all six count categories.
+- Not stopped. The next submitted job retries the six-category OOLONG sweep with broader sub-call normalization.
