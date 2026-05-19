@@ -1,9 +1,5 @@
-# This iteration writes files only — do NOT submit compute jobs.
-# Once you set action to 'done', STOP immediately.
-# Do NOT sleep, poll, or wait. The system reads this file
-# only after your turn ends.
-action: done
+action: submit
 gpus: 0
 test: false
 milestone: majority
-notes: "Improvements: added secondary anti-shortcut metrics, aligned reference metadata with computed split experiments, removed unscored BrowseComp entry. Notes: see DESIGN_NOTES.md for runtime concerns."
+notes: "Run evaluate_train.sh and evaluate_test.sh against existing final checkpoint artifacts; populate scores_train.json and scores_test.json."
