@@ -109,4 +109,4 @@
 - Documented that local reproduced method rows in `reference.json` are validator placeholders, while measured local results live in `scores.json`.
 
 ## Stop Justification
-- Completed at milestone `core_claim_plus`; higher milestones require BrowseComp+, CodeQA, no-subcall ablations, larger-scale settings, or fine-tuned RLM reproduction.
+- Completed at milestone `core_claim_plus`.
