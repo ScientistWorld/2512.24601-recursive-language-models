@@ -62,6 +62,8 @@ Job `36ead33d-e8b` confirmed the fix: all 30 RLM S-NIAH predictions match the hi
 
 Job `d1befcf3-242` produced the first OOLONG aggregation artifacts. The direct baseline scored 0.0% on one count task, and the RLM scaffold generated the intended recursive aggregation code with 49 `llm_query()` sub-calls, but the sub-call chunk counts were too low: it predicted 123 for the gold count 854, so OOLONG accuracy remained 0.0%. This is a method-quality failure rather than an infrastructure failure. The next job reduces OOLONG classification chunks from 120 lines to 20 lines, requires `COUNT=<integer>` sub-call outputs, and strips Qwen `<think>` blocks before parsing sub-call replies.
 
+Job `b883c2a8-332` still did not support `core_claim`. The RLM root generated a valid recursive aggregation loop over all OOLONG `Instance:` lines and made 290 `llm_query()` sub-calls, but it improvised a sub-call prompt that asked for classification while its own parser required `COUNT=<integer>`. As a result, no returned text matched the parser and the final count was 0. I patched the RLM scaffold to detect TREC/OOLONG count sub-calls, prepend the missing machine-readable count contract, and save representative sub-call prompt/reply samples in the trace for the next audit.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).

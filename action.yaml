@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Job d1befcf3-242 produced OOLONG artifacts but RLM predicted 123 vs gold 854. This retry keeps milestone at method_runs and tests the tightened sub-call protocol: 20-line chunks, COUNT=<integer> parsing, and Qwen thinking-text stripping."
+notes: "Job b883c2a8-332 made 290 recursive OOLONG sub-calls but returned 0 because the generated sub-call prompt did not enforce the COUNT=<integer> contract. This retry keeps milestone at method_runs and tests scaffold-level COUNT contract enforcement plus trace sampling of sub-call replies."

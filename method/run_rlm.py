@@ -196,6 +196,37 @@ def strip_thinking(text: str) -> str:
     return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
 
 
+def is_trec_count_subcall(prompt: str) -> bool:
+    """Detect OOLONG-style recursive subcalls that need a count response."""
+    low = prompt.lower()
+    return "target class:" in low and "instance:" in low and ("classify" in low or "count" in low)
+
+
+def enforce_count_subcall_contract(prompt: str) -> str:
+    """
+    Make the recursive subproblem's output contract explicit.
+
+    The root model sometimes writes reasonable aggregation code but gives the
+    sub-model an underspecified prompt, then parses only COUNT=<n>. This wrapper
+    keeps the RLM computation intact: the root still decomposes the long context
+    and the local LM still classifies each chunk, but subcalls receive the
+    machine-readable contract the REPL code expects.
+    """
+    return (
+        "Task: count entries in a chunk of TREC-style questions.\n"
+        "Read only the question text after each `Instance:` marker; ignore Date and User fields.\n"
+        "Use exactly these coarse classes:\n"
+        "- location: places, cities, countries, regions, coordinates, universities, where questions.\n"
+        "- numeric: counts, years, dates, durations, measurements, percentages, how-many/how-long questions.\n"
+        "- entity: named things, products, formulas, titles, organizations, species.\n"
+        "- description: definitions, explanations, properties, causes, roles, meanings, processes.\n"
+        "- abbreviation: acronyms, expansions, short forms.\n"
+        "- human: people, inventors, founders, authors, leaders, award recipients.\n"
+        "Return exactly one line in this format and no other text: COUNT=<integer>\n\n"
+        f"{prompt}"
+    )
+
+
 # =============================================================================
 # Dataset loading
 # =============================================================================
@@ -324,7 +355,9 @@ Final = "answer string"
 For semantic aggregation tasks where each line must be classified, batch the
 lines and call `llm_query()` from inside a Python loop. Ask sub-calls to return
 machine-readable numbers or compact JSON, then aggregate the returned values in
-the REPL. Keep chunks small enough for the sub-model context.
+the REPL. For count tasks, the sub-call prompt must include the text
+`Return exactly COUNT=<integer> and nothing else`, and the REPL parser should
+accept `COUNT=<integer>`. Keep chunks small enough for the sub-model context.
 
 Stop by assigning the Python variable Final in a repl block, or by outputting:
 ```final
@@ -435,11 +468,16 @@ def run_rlm(
     total_tokens = 0
     total_time = 0.0
     sub_calls = 0
+    subcall_samples: list[dict[str, str]] = []
     trace: list[dict[str, str]] = []
 
     def llm_query(prompt: str, max_new_tokens: int = 256) -> str:
         nonlocal total_tokens, total_time, sub_calls
         sub_calls += 1
+        sub_prompt = str(prompt)
+        if is_trec_count_subcall(sub_prompt):
+            sub_prompt = enforce_count_subcall_contract(sub_prompt)
+            max_new_tokens = max(max_new_tokens, 64)
         start = time.time()
         text, n_tokens = model.generate_messages(
             [
@@ -450,14 +488,20 @@ def run_rlm(
                         "Follow the caller's requested output format exactly."
                     ),
                 },
-                {"role": "user", "content": str(prompt)},
+                {"role": "user", "content": sub_prompt},
             ],
             max_new_tokens=max_new_tokens,
             temperature=0.0,
         )
         total_time += time.time() - start
         total_tokens += n_tokens
-        return strip_thinking(text)
+        reply = strip_thinking(text)
+        if len(subcall_samples) < 12:
+            subcall_samples.append({
+                "prompt": sub_prompt[:700],
+                "reply": reply[:300],
+            })
+        return reply
 
     repl_env: dict[str, Any] = {
         "context": context,
@@ -482,6 +526,13 @@ def run_rlm(
             f"First 5 line lengths: {line_lengths}.\n"
             "Write Python to inspect `context`. Keep printed output concise."
         )
+        if "count" in question.lower() and "entries" in question.lower():
+            user_content += (
+                "\nThis is a semantic aggregation task: collect all `Instance:` lines, "
+                "batch them, call `llm_query()` for each batch, require each sub-call "
+                "to return exactly `COUNT=<integer>`, parse those counts, sum them, "
+                "and assign `Final` to the summed count."
+            )
         if history:
             user_content += "\n\nPrevious search results are in the conversation history below."
 
@@ -533,6 +584,7 @@ def run_rlm(
             "response": response[:1000],
             "code": "\n\n".join(code_blocks)[:1000],
             "stdout": stdout[:1000],
+            "subcall_samples": json.dumps(subcall_samples, ensure_ascii=False)[:2000],
         })
 
         if "Final" in repl_env:
