@@ -6,8 +6,8 @@
 #   - GPU(s) available
 #   - No internet access
 #
-# Test the faithful RLM scaffold on S-NIAH and a non-retrieval OOLONG
-# aggregation slice before claiming the core result.
+# Test the faithful RLM scaffold on a small non-retrieval OOLONG aggregation
+# slice. Existing S-NIAH artifacts are kept for scoring.
 
 set -e
 cd /home/user
@@ -26,44 +26,26 @@ fi
 python3 /home/user/data/generate.py
 rm -f /home/user/checkpoints/oolong_results_baseline.json /home/user/checkpoints/oolong_results_rlm.json
 
-# Step 1: Ensure S-NIAH baseline/RLM results exist.
-echo "=== Step 1: Ensuring S-NIAH baseline/RLM results ==="
-python3 /home/user/method/run_rlm.py \
-    --dataset sniah \
-    --method baseline \
-    --max-instances 0 \
-    --max-tokens 1024
-echo ""
-
-# Step 2: Run RLM experiments.
-echo "=== Step 2: Running RLM experiments ==="
-python3 /home/user/method/run_rlm.py \
-    --dataset sniah \
-    --method rlm \
-    --max-instances 0 \
-    --max-iterations 6 \
-    --max-tokens 1536
-echo ""
-
-# Step 2: Run a non-retrieval OOLONG semantic aggregation slice.
-echo "=== Step 2: Running OOLONG aggregation smoke experiment ==="
+# Step 1: Run a non-retrieval OOLONG semantic aggregation slice.
+# Indices 0, 1, and 4 cover location, numeric, and abbreviation counts.
+echo "=== Step 1: Running OOLONG aggregation smoke experiment ==="
 python3 /home/user/method/run_rlm.py \
     --dataset oolong \
     --method baseline \
-    --max-instances 1 \
+    --instance-ids 0,1,4 \
     --max-tokens 512
 echo ""
 
 python3 /home/user/method/run_rlm.py \
     --dataset oolong \
     --method rlm \
-    --max-instances 1 \
+    --instance-ids 0,1,4 \
     --max-iterations 4 \
     --max-tokens 3072
 echo ""
 
-# Step 3: Evaluate.
-echo "=== Step 3: Evaluating results ==="
+# Step 2: Evaluate.
+echo "=== Step 2: Evaluating results ==="
 bash /home/user/scripts/evaluate.sh
 echo ""
 

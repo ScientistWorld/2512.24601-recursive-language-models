@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Job 6bbfa4bf-c32 ran successfully but over-counted OOLONG at 2055 vs gold 854. This retry keeps milestone at method_runs and tests fixed Instance extraction, explicit label-list subcall outputs, and cleaned synthetic TREC templates with unambiguous expected-answer categories."
+notes: "Job 7e3a13d2-28e improved OOLONG location counting to 795 vs gold 854 but still scores effectively 0. This retry keeps milestone at method_runs and tests target-specific FLAGS subcalls on OOLONG instances 0,1,4 (location, numeric, abbreviation) while preserving original instance IDs."

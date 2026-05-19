@@ -38,5 +38,10 @@
 - Trace samples showed instruction text leaking into sub-call instances and synthetic TREC templates with ambiguous answer-type cues.
 - Fixed the sub-call extraction filter, requested explicit label lists plus counts, and cleaned synthetic TREC templates so category labels match expected answer type.
 
+### [2026-05-19 05:32] - method_runs
+- Job `7e3a13d2-28e` improved the first OOLONG aggregation task to 795 versus gold 854 while the direct baseline remained at 0.0.
+- The result is still below `core_claim` because the paper's OOLONG numerical score remains effectively zero for a 59-count error.
+- Added indexed OOLONG selection for a small category spread and switched sub-calls to target-specific binary flags before count aggregation.
+
 ## Stop Justification
 - Not stopped. The next submitted job tests whether the implementation can support `core_claim` beyond retrieval.

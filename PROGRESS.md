@@ -70,6 +70,8 @@ Job `d5bfc1dc-20a` did not improve after target injection: the RLM predicted 274
 
 Job `6bbfa4bf-c32` confirmed the extra recursive layer executes, but it overshot badly: the RLM predicted 2055 for the first OOLONG count task versus gold 854, while the direct baseline remained at 0.0. Trace samples exposed two fixable issues. First, prompts that merely described the `Instance:` marker were sometimes extracted as fake questions. Second, the synthetic TREC templates mixed expected-answer categories, for example entity rows that asked for a director or country. I patched the sub-call extractor to ignore instruction fragments, changed child sub-calls to return explicit labels plus counts, and cleaned the synthetic templates so gold labels correspond to expected answer type.
 
+Job `7e3a13d2-28e` improved the first OOLONG count task to 795 versus gold 854, with 1424 recursive sub-calls. This confirms the RLM implementation is doing the paper's semantic chunk transformation and aggregation, but the exponential OOLONG scoring still rounds to 0.0 for this error size. I patched the next run to evaluate three OOLONG count categories (location, numeric, abbreviation) while preserving original instance IDs, and changed child sub-calls from full label listing to target-specific binary flags. This keeps the paper's computation intact but gives the REPL a simpler machine-readable contract for counts.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).

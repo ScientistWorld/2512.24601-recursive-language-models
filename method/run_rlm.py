@@ -245,23 +245,33 @@ def build_count_prompt(questions: list[str], target_class: str | None) -> str:
         "Task: count entries in a chunk of TREC-style questions.\n"
         f"Target class to count: {target}\n"
         "Classify by the expected answer type, not by incidental words inside names.\n"
-        "Classify each numbered question into exactly one coarse class:\n"
+        "Use these coarse classes:\n"
         "- location: answer is a place, city, country, region, coordinate, university, state, or continent.\n"
         "- numeric: answer is a count, year, date, duration, measurement, percentage, temperature, speed, or population.\n"
         "- entity: answer is a non-person, non-place thing: product, formula, title, organization, species, object, or type.\n"
         "- description: answer is an explanation, definition, property, cause, role, meaning, or process.\n"
         "- abbreviation: answer expands or decodes an acronym, abbreviation, or short form.\n"
         "- human: answer is a person, inventor, founder, author, leader, scientist, artist, explorer, or award recipient.\n"
-        "Count how many numbered questions are in the target class.\n"
+        "For each numbered question, write 1 if its expected answer type is the target class and 0 otherwise.\n"
         "Return exactly two lines and no other text:\n"
-        "LABELS=<comma-separated class labels in question order>\n"
-        "COUNT=<integer>\n\n"
+        "FLAGS=<comma-separated 0/1 values in question order>\n"
+        "COUNT=<sum of FLAGS>\n\n"
         f"{lines}"
     )
 
 
-def parse_count_reply(reply: str, target_class: str | None = None) -> int | None:
+def parse_count_reply(
+    reply: str,
+    target_class: str | None = None,
+    expected_items: int | None = None,
+) -> int | None:
     """Parse a subcall reply, preferring explicit labels when available."""
+    m_flags = re.search(r"FLAGS\s*=\s*([^\n\r]+)", reply, re.I)
+    if m_flags:
+        flags = [int(x) for x in re.findall(r"\b[01]\b", m_flags.group(1))]
+        if flags and (expected_items is None or len(flags) == expected_items):
+            return sum(flags)
+
     valid_labels = {"location", "numeric", "entity", "description", "abbreviation", "human"}
     if target_class:
         m_labels = re.search(r"LABELS\s*=\s*([^\n\r]+)", reply, re.I)
@@ -275,7 +285,7 @@ def parse_count_reply(reply: str, target_class: str | None = None) -> int | None
                 )
             ]
             labels = [label for label in labels if label in valid_labels]
-            if labels:
+            if labels and (expected_items is None or len(labels) == expected_items):
                 return sum(1 for label in labels if label == target_class)
     m = re.search(r"COUNT\s*=\s*(\d+)", reply, re.I)
     if m:
@@ -306,16 +316,17 @@ def enforce_count_subcall_contract(prompt: str, target_class: str | None = None)
         f"{target_line}"
         "Classify by expected answer type, not incidental words in names or dates.\n"
         "Read only the question text after each `Instance:` marker; ignore Date and User fields.\n"
-        "Use exactly these coarse classes:\n"
+        "Use these coarse classes:\n"
         "- location: answer is a place, city, country, region, coordinate, university, state, or continent.\n"
         "- numeric: answer is a count, year, date, duration, measurement, percentage, temperature, speed, or population.\n"
         "- entity: answer is a non-person, non-place thing: product, formula, title, organization, species, object, or type.\n"
         "- description: answer is an explanation, definition, property, cause, role, meaning, or process.\n"
         "- abbreviation: answer expands or decodes an acronym, abbreviation, or short form.\n"
         "- human: answer is a person, inventor, founder, author, leader, scientist, artist, explorer, or award recipient.\n"
+        "For each entry, write 1 if its expected answer type is the target class and 0 otherwise.\n"
         "Return exactly two lines and no other text:\n"
-        "LABELS=<comma-separated class labels in question order>\n"
-        "COUNT=<integer>\n\n"
+        "FLAGS=<comma-separated 0/1 values in entry order>\n"
+        "COUNT=<sum of FLAGS>\n\n"
         f"{prompt}"
     )
 
@@ -578,7 +589,11 @@ def run_rlm(
                 for offset in range(0, len(questions), 5):
                     child_prompt = build_count_prompt(questions[offset:offset + 5], question_target)
                     child_reply = llm_query(child_prompt, max_new_tokens=64)
-                    child_count = parse_count_reply(child_reply, question_target)
+                    child_count = parse_count_reply(
+                        child_reply,
+                        question_target,
+                        expected_items=len(questions[offset:offset + 5]),
+                    )
                     if child_count is not None:
                         total += child_count
                 return f"COUNT={total}"
@@ -834,11 +849,12 @@ def run_experiment_batch(
     completed_ids = load_existing_results(output_path) if skip_completed else set()
 
     for i, item in enumerate(items):
-        if i in completed_ids:
-            print(f"  [{i+1}/{len(items)}] Skipping completed instance {i}")
+        instance_id = item.get("_instance_id", i)
+        if instance_id in completed_ids:
+            print(f"  [{i+1}/{len(items)}] Skipping completed instance {instance_id}")
             continue
 
-        print(f"\n  [{i+1}/{len(items)}] Instance {i}")
+        print(f"\n  [{i+1}/{len(items)}] Instance {instance_id}")
         question = item.get("question", "")
         context = item.get("context", "")
         answer = item.get("answer", "")
@@ -850,7 +866,7 @@ def run_experiment_batch(
             predicted="",
             method=method,
             dataset=dataset_name,
-            instance_id=i,
+            instance_id=instance_id,
             context_len=context_len,
             timestamp=datetime.now().isoformat(),
         )
@@ -934,6 +950,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dataset", type=str, choices=["sniah", "oolong", "oolong_pairs", "all"], default="all")
     parser.add_argument("--method", type=str, choices=["rlm", "baseline", "both"], default="both")
     parser.add_argument("--max-instances", type=int, default=0, help="0 = all")
+    parser.add_argument(
+        "--instance-ids",
+        type=str,
+        default="",
+        help="Comma-separated original dataset indices to run, e.g. 0,1,4. Overrides --max-instances.",
+    )
     parser.add_argument("--max-iterations", type=int, default=MAX_ITERATIONS_RLM)
     parser.add_argument("--max-tokens", type=int, default=MAX_NEW_TOKENS_RLM)
     parser.add_argument("--results-dir", type=str, default=str(CHECKPOINT_DIR))
@@ -986,7 +1008,17 @@ def main():
 
     for dataset_name in run_datasets:
         items = datasets[dataset_name]
-        if args.max_instances > 0:
+        if args.instance_ids.strip():
+            selected_ids = [int(x.strip()) for x in args.instance_ids.split(",") if x.strip()]
+            selected_items = []
+            for idx in selected_ids:
+                if idx < 0 or idx >= len(items):
+                    raise SystemExit(f"Invalid --instance-ids value {idx} for {dataset_name} ({len(items)} items)")
+                row = dict(items[idx])
+                row["_instance_id"] = idx
+                selected_items.append(row)
+            items = selected_items
+        elif args.max_instances > 0:
             items = items[:args.max_instances]
 
         for method in methods:
