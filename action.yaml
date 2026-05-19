@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Job d5bfc1dc-20a still under-counted OOLONG at 274 vs gold 854 after target injection. This retry keeps milestone at method_runs and tests an additional RLM decomposition layer: 20-question count subcalls split recursively into 5-question child subcalls before aggregation."
+notes: "Job 6bbfa4bf-c32 ran successfully but over-counted OOLONG at 2055 vs gold 854. This retry keeps milestone at method_runs and tests fixed Instance extraction, explicit label-list subcall outputs, and cleaned synthetic TREC templates with unambiguous expected-answer categories."

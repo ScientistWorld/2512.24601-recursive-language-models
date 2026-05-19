@@ -33,5 +33,10 @@
 - The failure is now a sub-call scale issue: Qwen3-1.7B tends to return about one location per 20-question chunk.
 - Added an additional recursive decomposition layer so large OOLONG count sub-calls split into 5-question child sub-calls before summing.
 
+### [2026-05-19 05:20] - method_runs
+- Job `6bbfa4bf-c32` ran successfully but over-counted OOLONG, predicting 2055 versus gold 854 after recursive splitting.
+- Trace samples showed instruction text leaking into sub-call instances and synthetic TREC templates with ambiguous answer-type cues.
+- Fixed the sub-call extraction filter, requested explicit label lists plus counts, and cleaned synthetic TREC templates so category labels match expected answer type.
+
 ## Stop Justification
 - Not stopped. The next submitted job tests whether the implementation can support `core_claim` beyond retrieval.

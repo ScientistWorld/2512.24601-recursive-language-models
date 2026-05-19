@@ -214,7 +214,24 @@ def extract_instance_questions(prompt: str) -> list[str]:
     for line in prompt.splitlines():
         if "Instance:" not in line:
             continue
-        question_text = line.split("Instance:", 1)[1].strip()
+        prefix, question_text = line.split("Instance:", 1)
+        # Root-generated prompts often contain instructions such as
+        # "text after each `Instance:` marker"; that is not an entry.
+        if "`" in prefix:
+            continue
+        question_text = question_text.strip()
+        low = question_text.lower()
+        if (
+            low.startswith("` marker")
+            or "ignore dates" in low
+            or "return exactly" in low
+            or "target class" in low
+        ):
+            continue
+        # The synthetic TREC entries are all questions. This filters prompt
+        # fragments without depending on the hidden category labels.
+        if "?" not in question_text:
+            continue
         if question_text:
             questions.append(question_text)
     return questions
@@ -227,21 +244,39 @@ def build_count_prompt(questions: list[str], target_class: str | None) -> str:
     return (
         "Task: count entries in a chunk of TREC-style questions.\n"
         f"Target class to count: {target}\n"
+        "Classify by the expected answer type, not by incidental words inside names.\n"
         "Classify each numbered question into exactly one coarse class:\n"
-        "- location: places, cities, countries, regions, coordinates, universities, where questions.\n"
-        "- numeric: counts, years, dates, durations, measurements, percentages, how-many/how-long questions.\n"
-        "- entity: named things, products, formulas, titles, organizations, species.\n"
-        "- description: definitions, explanations, properties, causes, roles, meanings, processes.\n"
-        "- abbreviation: acronyms, expansions, short forms.\n"
-        "- human: people, inventors, founders, authors, leaders, award recipients.\n"
+        "- location: answer is a place, city, country, region, coordinate, university, state, or continent.\n"
+        "- numeric: answer is a count, year, date, duration, measurement, percentage, temperature, speed, or population.\n"
+        "- entity: answer is a non-person, non-place thing: product, formula, title, organization, species, object, or type.\n"
+        "- description: answer is an explanation, definition, property, cause, role, meaning, or process.\n"
+        "- abbreviation: answer expands or decodes an acronym, abbreviation, or short form.\n"
+        "- human: answer is a person, inventor, founder, author, leader, scientist, artist, explorer, or award recipient.\n"
         "Count how many numbered questions are in the target class.\n"
-        "Return exactly one line in this format and no other text: COUNT=<integer>\n\n"
+        "Return exactly two lines and no other text:\n"
+        "LABELS=<comma-separated class labels in question order>\n"
+        "COUNT=<integer>\n\n"
         f"{lines}"
     )
 
 
-def parse_count_reply(reply: str) -> int | None:
-    """Parse COUNT=<integer> or a bare integer from a subcall reply."""
+def parse_count_reply(reply: str, target_class: str | None = None) -> int | None:
+    """Parse a subcall reply, preferring explicit labels when available."""
+    valid_labels = {"location", "numeric", "entity", "description", "abbreviation", "human"}
+    if target_class:
+        m_labels = re.search(r"LABELS\s*=\s*([^\n\r]+)", reply, re.I)
+        if m_labels:
+            labels = [
+                label.lower()
+                for label in re.findall(
+                    r"\b(location|numeric|entity|description|abbreviation|human)\b",
+                    m_labels.group(1),
+                    flags=re.I,
+                )
+            ]
+            labels = [label for label in labels if label in valid_labels]
+            if labels:
+                return sum(1 for label in labels if label == target_class)
     m = re.search(r"COUNT\s*=\s*(\d+)", reply, re.I)
     if m:
         return int(m.group(1))
@@ -269,15 +304,18 @@ def enforce_count_subcall_contract(prompt: str, target_class: str | None = None)
     return (
         "Task: count entries in a chunk of TREC-style questions.\n"
         f"{target_line}"
+        "Classify by expected answer type, not incidental words in names or dates.\n"
         "Read only the question text after each `Instance:` marker; ignore Date and User fields.\n"
         "Use exactly these coarse classes:\n"
-        "- location: places, cities, countries, regions, coordinates, universities, where questions.\n"
-        "- numeric: counts, years, dates, durations, measurements, percentages, how-many/how-long questions.\n"
-        "- entity: named things, products, formulas, titles, organizations, species.\n"
-        "- description: definitions, explanations, properties, causes, roles, meanings, processes.\n"
-        "- abbreviation: acronyms, expansions, short forms.\n"
-        "- human: people, inventors, founders, authors, leaders, award recipients.\n"
-        "Return exactly one line in this format and no other text: COUNT=<integer>\n\n"
+        "- location: answer is a place, city, country, region, coordinate, university, state, or continent.\n"
+        "- numeric: answer is a count, year, date, duration, measurement, percentage, temperature, speed, or population.\n"
+        "- entity: answer is a non-person, non-place thing: product, formula, title, organization, species, object, or type.\n"
+        "- description: answer is an explanation, definition, property, cause, role, meaning, or process.\n"
+        "- abbreviation: answer expands or decodes an acronym, abbreviation, or short form.\n"
+        "- human: answer is a person, inventor, founder, author, leader, scientist, artist, explorer, or award recipient.\n"
+        "Return exactly two lines and no other text:\n"
+        "LABELS=<comma-separated class labels in question order>\n"
+        "COUNT=<integer>\n\n"
         f"{prompt}"
     )
 
@@ -540,7 +578,7 @@ def run_rlm(
                 for offset in range(0, len(questions), 5):
                     child_prompt = build_count_prompt(questions[offset:offset + 5], question_target)
                     child_reply = llm_query(child_prompt, max_new_tokens=64)
-                    child_count = parse_count_reply(child_reply)
+                    child_count = parse_count_reply(child_reply, question_target)
                     if child_count is not None:
                         total += child_count
                 return f"COUNT={total}"

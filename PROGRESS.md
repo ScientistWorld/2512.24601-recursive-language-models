@@ -68,12 +68,15 @@ Job `aea98484-eed` showed the count contract worked mechanically: the RLM produc
 
 Job `d5bfc1dc-20a` did not improve after target injection: the RLM predicted 274 for the first OOLONG count task, with 290 recursive sub-calls. The root code and target injection are now correct, but Qwen3-1.7B appears to undercount 20-question chunks. I patched `llm_query()` to recursively split OOLONG/TREC count sub-calls into 5-question child sub-calls, parse each child `COUNT=<integer>`, and return the sum to the root REPL. This remains the paper's method: the root delegates semantic chunk classification to recursive LM calls, and the REPL aggregates machine-readable child outputs.
 
+Job `6bbfa4bf-c32` confirmed the extra recursive layer executes, but it overshot badly: the RLM predicted 2055 for the first OOLONG count task versus gold 854, while the direct baseline remained at 0.0. Trace samples exposed two fixable issues. First, prompts that merely described the `Instance:` marker were sometimes extracted as fake questions. Second, the synthetic TREC templates mixed expected-answer categories, for example entity rows that asked for a director or country. I patched the sub-call extractor to ignore instruction fragments, changed child sub-calls to return explicit labels plus counts, and cleaned the synthetic templates so gold labels correspond to expected answer type.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
 2. **Scale**: The first faithful smoke job runs a small S-NIAH subset before expanding to OOLONG and OOLONG-Pairs.
 3. **Dataset size**: Synthetic datasets (30/10/20) vs paper's 50/50/20. Designed to preserve task difficulty.
 4. **No fine-tuning**: Reproducing RLM scaffold only, not fine-tuned RLM-Qwen3-8B.
+5. **Synthetic TREC cleanup**: The substitute OOLONG generator uses unambiguous expected-answer-type templates. This preserves the benchmark's semantic aggregation goal while avoiding label noise from templates whose wording contradicted their stored category.
 
 ## Remaining
 
