@@ -34,9 +34,9 @@
           "sub_calls_avg": 0.0
         },
         "local_qwen3_1.7b_rlm": {
-          "f1": 22.9557,
+          "f1": 0.0,
           "model_params_B": 1.7,
-          "generated_tokens_avg": 1204.0,
+          "generated_tokens_avg": 2205.0,
           "root_calls_avg": 1.0,
           "sub_calls_avg": 186.0
         }
@@ -76,11 +76,11 @@
           "sub_calls_avg": 0.0
         },
         "local_qwen3_1.7b_rlm": {
-          "accuracy": 22.4976,
+          "accuracy": 29.8471,
           "model_params_B": 1.7,
-          "generated_tokens_avg": 1187.1667,
+          "generated_tokens_avg": 1687.5,
           "root_calls_avg": 1.0,
-          "sub_calls_avg": 108.6667
+          "sub_calls_avg": 108.0
         }
       }
     },
