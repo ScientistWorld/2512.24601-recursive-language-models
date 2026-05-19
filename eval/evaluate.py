@@ -47,9 +47,11 @@ _RESULT_FILE_PREFIXES: dict[str, tuple[str, str]] = {
     "oolong_pairs_results": ("oolong_pairs", "compute_f1_score"),
 }
 
-# Model name variants written to scores.json
-RLM_MODEL_NAME = "qwen3_1.7b_rlm"
-BASE_MODEL_NAME = "qwen3_1.7b_base"
+# Model name variants written to scores.json. These are local scaled
+# reproduction rows; the paper reports Qwen3-8B, Qwen3-Coder, and GPT-5 rows,
+# not Qwen3-1.7B accuracy numbers.
+RLM_MODEL_NAME = "local_qwen3_1.7b_rlm"
+BASE_MODEL_NAME = "local_qwen3_1.7b_base"
 MODEL_PARAMS_B = {
     RLM_MODEL_NAME: 1.7,
     BASE_MODEL_NAME: 1.7,
