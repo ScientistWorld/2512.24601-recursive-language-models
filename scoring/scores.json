@@ -11,7 +11,7 @@
       },
       "results": {
         "qwen3_1.7b_base": {
-          "accuracy": 16.6667
+          "accuracy": 3.3333
         },
         "qwen3_1.7b_rlm": {
           "accuracy": 0.0
