@@ -78,5 +78,10 @@
 - The same job regressed scaled OOLONG aggregation to 0.0 because pair-specific few-shot examples were included for all tasks and disrupted count-task root code generation.
 - Gated OOLONG-Pairs few-shot examples to pair tasks only before retrying the combined OOLONG plus OOLONG-Pairs sweep.
 
+### [2026-05-19 06:48] - core_claim_plus
+- Job `4ddd1e8c-b8c` restored a positive combined result: scaled OOLONG scored 22.4976 versus baseline 0.0, and OOLONG-Pairs kept F1 22.9557 versus baseline 0.0.
+- Artifact traces showed a remaining detector-order bug: count sub-calls containing `User:` rows and "user IDs" instructions were routed through the pairwise `USERS=` path, causing the count parser to accumulate user-ID digits.
+- Changed the recursive sub-call dispatcher so count contracts are detected before pair/user-set contracts, and excluded `COUNT=` prompts from the pair detector before retrying.
+
 ## Stop Justification
-- Not stopped. The next submitted job retries the combined sweep with pair-specific prompting isolated from count aggregation tasks.
+- Not stopped. The next submitted job retries the combined sweep after fixing count-versus-user sub-call routing.

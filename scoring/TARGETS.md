@@ -14,6 +14,9 @@ OOLONG (trec_coarse split): Semantically transform and aggregate entries in a lo
 - **Baseline target**: 0% or near 0% accuracy from direct context stuffing
 - **Method target**: clear positive score over baseline while preserving the same model-size constraint and recording recursive sub-call cost
 
-## Future Expansion: oolong_pairs
+## Secondary: oolong_pairs
 OOLONG-Pairs: Pairwise aggregation over all entries (~32K chars). Requires quadratic O(N^2) processing of all entry pairs.
-This is implemented in the data and evaluator, but it is not included in the current reproduced `scores.json`. Add it to TARGETS only after a successful run writes corresponding baseline and method scores.
+- **Metric**: pairwise F1 over canonical unordered user-ID pairs (higher is better)
+- **Constraint metrics**: model_params_B (lower is better; keep the model at Qwen3-1.7B scale for reproduced scores), generated_tokens_avg, root_calls_avg, sub_calls_avg
+- **Baseline target**: 0% or near 0% F1 from direct context stuffing
+- **Method target**: clear positive F1 over baseline while preserving the same model-size constraint and recording recursive sub-call cost

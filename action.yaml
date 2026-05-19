@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Job abc40a1e-309 showed OOLONG-Pairs RLM F1 22.9557 vs baseline 0.0, but always-on pair few-shot regressed OOLONG to 0.0. This retry gates pair-specific few-shot examples to pair tasks while rerunning the combined OOLONG and OOLONG-Pairs sweep."
+notes: "Job 4ddd1e8c-b8c restored positive combined scores, but traces showed count subcalls with User rows were misrouted to the USERS pair path and user-ID digits inflated some counts. This retry gives COUNT prompts priority over user-set prompts and reruns the combined OOLONG/OOLONG-Pairs sweep."

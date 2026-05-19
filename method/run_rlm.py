@@ -227,6 +227,8 @@ def is_trec_user_subcall(prompt: str) -> bool:
     low = prompt.lower()
     if "instance:" not in low or "user_" not in low:
         return False
+    if "count=" in low or "count how many" in low or "how many lines" in low:
+        return False
     if not ("classify" in low or "category" in low or "class" in low):
         return False
     if "users=" in low or "user ids" in low or "user_ids" in low:
@@ -705,21 +707,7 @@ def run_rlm(
         nonlocal total_tokens, total_time, sub_calls
         sub_calls += 1
         sub_prompt = str(prompt)
-        if is_trec_user_subcall(sub_prompt):
-            if question_target:
-                sub_prompt = sub_prompt.replace("{target}", question_target)
-            rows = extract_user_instance_questions(sub_prompt)
-            if len(rows) > 5:
-                users: set[str] = set()
-                for offset in range(0, len(rows), 5):
-                    child_prompt = build_user_prompt(rows[offset:offset + 5], question_target)
-                    child_reply = llm_query(child_prompt, max_new_tokens=128)
-                    users.update(parse_users_reply(child_reply))
-                return "USERS=" + (",".join(sorted(users)) if users else "NONE")
-            if rows:
-                sub_prompt = build_user_prompt(rows, question_target)
-            max_new_tokens = max(max_new_tokens, 128)
-        elif is_trec_count_subcall(sub_prompt):
+        if is_trec_count_subcall(sub_prompt):
             if question_target:
                 sub_prompt = sub_prompt.replace("{target}", question_target)
             questions = extract_instance_questions(sub_prompt)
@@ -741,6 +729,20 @@ def run_rlm(
             else:
                 sub_prompt = enforce_count_subcall_contract(sub_prompt, question_target)
             max_new_tokens = max(max_new_tokens, 64)
+        elif is_trec_user_subcall(sub_prompt):
+            if question_target:
+                sub_prompt = sub_prompt.replace("{target}", question_target)
+            rows = extract_user_instance_questions(sub_prompt)
+            if len(rows) > 5:
+                users: set[str] = set()
+                for offset in range(0, len(rows), 5):
+                    child_prompt = build_user_prompt(rows[offset:offset + 5], question_target)
+                    child_reply = llm_query(child_prompt, max_new_tokens=128)
+                    users.update(parse_users_reply(child_reply))
+                return "USERS=" + (",".join(sorted(users)) if users else "NONE")
+            if rows:
+                sub_prompt = build_user_prompt(rows, question_target)
+            max_new_tokens = max(max_new_tokens, 128)
         start = time.time()
         text, n_tokens = model.generate_messages(
             [

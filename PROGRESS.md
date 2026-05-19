@@ -86,6 +86,8 @@ Job `19ed6cc0-11c` improved the main scaled OOLONG reproduction. Baseline stayed
 
 Job `abc40a1e-309` showed that the OOLONG-Pairs extension is viable but introduced prompt cross-contamination. On the one-instance pairwise smoke test, the direct baseline scored 0.0 F1 and RLM scored 22.9557 F1 with 186 recursive sub-calls. However, adding the pair-specific few-shot globally regressed the previously strong six-category OOLONG count sweep to 0.0. I gated the pair few-shot trajectory so count aggregation uses the previously successful root-code pattern, while pairwise tasks still receive the user-set recursion example.
 
+Job `4ddd1e8c-b8c` restored a positive combined result but exposed a detector-order bug. Scaled OOLONG recovered to 22.4976 average versus baseline 0.0, and the OOLONG-Pairs smoke stayed at 22.9557 F1 versus baseline 0.0. The trace for failed OOLONG categories showed count sub-calls with `User:` rows were normalized into `USERS=` pair prompts because the text mentioned "user IDs"; the count parser then accumulated digits from user IDs. I fixed the recursive dispatcher so count tasks are recognized before pair/user-set tasks and `COUNT=` prompts are excluded from the pair detector.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
@@ -98,6 +100,6 @@ Job `abc40a1e-309` showed that the OOLONG-Pairs extension is viable but introduc
 
 ## Remaining
 
-1. Retry the combined OOLONG plus OOLONG-Pairs run after gating pair-specific prompting
+1. Retry the combined OOLONG plus OOLONG-Pairs run after fixing count-versus-user sub-call routing
 2. Improve scaled OOLONG six-category aggregation stability, especially abbreviation and description categories
 3. Implement more paper table rows only if the same algorithmic scaffold remains intact
