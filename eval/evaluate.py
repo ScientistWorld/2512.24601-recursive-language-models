@@ -48,8 +48,8 @@ _RESULT_FILE_PREFIXES: dict[str, tuple[str, str]] = {
 }
 
 # Model name variants written to scores.json
-RLM_MODEL_NAME = "rlm_local"
-BASE_MODEL_NAME = "base_local"
+RLM_MODEL_NAME = "qwen3_1.7b_rlm"
+BASE_MODEL_NAME = "qwen3_1.7b_base"
 
 # Experiment metadata used in the output JSON
 _EXPERIMENT_META: dict[str, dict[str, Any]] = {
@@ -299,12 +299,7 @@ def build_scores_json(
                 "results": {},
             }
 
-        # Map our local model names to the type expected by the scoring framework
-        model_type = (
-            "proposed" if model_name == RLM_MODEL_NAME else "baseline"
-        )
         experiments[exp_key]["results"][model_name] = {
-            "type": model_type,
             primary_metric: round(score, 4),
         }
 

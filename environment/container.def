@@ -1,26 +1,13 @@
 # Apptainer definition for RLM reproduction environment.
-#
-# Packages baked into SIF via %files — no network needed at build or runtime.
-# Pre-installed packages at /home/user/environment/preinstalled/ on the host
-# are copied directly into the container image during build.
+# No packages in %files (build host doesn't have preinstalled).
+# All pip installs happen in setup.sh (pip download cache on workspace host disk).
 
 Bootstrap: docker
 From: python:3.12-slim-bookworm
 
-%files
-    # Copy pre-installed packages from host workspace into container image.
-    # This avoids network downloads and overlay tmpfs limitations.
-    /home/user/environment/preinstalled /opt/pkgs
-
 %post
     set -e
-
-    # Register /opt/pkgs as Python path
-    mkdir -p /usr/local/lib/python3.12/dist-packages
-    echo '/opt/pkgs' > /usr/local/lib/python3.12/dist-packages/pkgs.pth
-
-    # Working directories
-    mkdir -p /home/user/data /home/user/checkpoints /home/user/logs
+    mkdir -p /opt/pkgs /home/user/data /home/user/checkpoints /home/user/logs
     chmod 755 /home/user
 
 %environment

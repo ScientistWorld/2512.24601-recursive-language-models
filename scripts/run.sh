@@ -6,18 +6,10 @@
 #   - GPU(s) available
 #   - No internet access
 #
-# Order of operations:
-#   1. Generate datasets
-#   2. Load model (transformers pipeline, no server needed)
-#   3. Run baseline experiments (3 instances each dataset)
-#   4. Run RLM experiments (3 instances each dataset)
-#   5. Evaluate and save scores
+# Smoke test the faithful RLM scaffold on S-NIAH before expanding.
 
 set -e
 cd /home/user
-
-# Ensure preinstalled packages are on PYTHONPATH (fallback in case .pth didn't persist)
-export PYTHONPATH="/home/user/environment/preinstalled:$PYTHONPATH"
 
 echo "========================================"
 echo "RLM Reproduction Job (Transformers)"
@@ -25,32 +17,35 @@ echo "========================================"
 echo "Started: $(date)"
 echo ""
 
-# Step 1: Generate datasets
-echo "=== Step 1: Generating datasets ==="
-python3 /home/user/data/generate.py 2>&1 || echo "Datasets already exist"
-echo ""
+# Step 0: Ensure small generated datasets and model link are present.
+mkdir -p /home/user/data/downloads /home/user/checkpoints
+if [ ! -e /home/user/data/downloads/Qwen3-1.7B ] && [ -d /home/user/shared/models/Qwen3-1.7B ]; then
+    ln -s /home/user/shared/models/Qwen3-1.7B /home/user/data/downloads/Qwen3-1.7B
+fi
+python3 /home/user/data/generate.py
+rm -f /home/user/checkpoints/sniah_results_baseline.json /home/user/checkpoints/sniah_results_rlm.json
 
-# Step 2: Run baseline experiments (3 instances each dataset)
-echo "=== Step 2: Running baseline experiments ==="
+# Step 1: Run baseline experiments.
+echo "=== Step 1: Running baseline experiments ==="
 python3 /home/user/method/run_rlm.py \
-    --dataset all \
+    --dataset sniah \
     --method baseline \
-    --max-instances 3 \
-    --max-tokens 512
+    --max-instances 6 \
+    --max-tokens 1024
 echo ""
 
-# Step 3: Run RLM experiments (3 instances each dataset)
-echo "=== Step 3: Running RLM experiments ==="
+# Step 2: Run RLM experiments.
+echo "=== Step 2: Running RLM experiments ==="
 python3 /home/user/method/run_rlm.py \
-    --dataset all \
+    --dataset sniah \
     --method rlm \
-    --max-instances 3 \
-    --max-iterations 10 \
-    --max-tokens 2048
+    --max-instances 6 \
+    --max-iterations 6 \
+    --max-tokens 1536
 echo ""
 
-# Step 4: Evaluate
-echo "=== Step 4: Evaluating results ==="
+# Step 3: Evaluate
+echo "=== Step 3: Evaluating results ==="
 bash /home/user/scripts/evaluate.sh
 echo ""
 

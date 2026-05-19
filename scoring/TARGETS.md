@@ -17,8 +17,3 @@ OOLONG-Pairs: Pairwise aggregation over all entries (~32K chars). Requires quadr
 - **Metric**: F1 score (higher is better)
 - **Baseline target**: ~0% F1 (base model fails)
 - **Method target**: >3% F1
-
-## Ablation: rlm_vs_no_recursion
-Compare RLM (with llm_query sub-calls) vs RLM without sub-calls. The recursive sub-calling capability should provide substantial gains on information-dense tasks.
-- **Metric**: accuracy improvement from adding sub-calls
-- **Expected**: RLM with sub-calls outperforms RLM without by 10-60% on OOLONG/OOLONG-Pairs

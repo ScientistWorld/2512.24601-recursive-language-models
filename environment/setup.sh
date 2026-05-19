@@ -1,11 +1,24 @@
 #!/bin/bash
-# Packages are baked into the SIF via container.def %files directive.
-# This script just verifies they're accessible.
-
+# Install Python packages via uv pip.
+# Wheels are cached on the workspace host disk (UV_CACHE_DIR from swarm wrapper).
 set -e
-cd /home/user
 
-echo "Verifying packages..."
-python3 -c "import torch; print('torch:', torch.__version__)"
-python3 -c "import transformers; print('transformers:', transformers.__version__)"
-echo "Setup complete (packages baked into SIF)."
+mkdir -p /opt/pkgs
+
+# Use uv pip (10-100x faster than pip, pre-installed in container).
+# Swarm wrapper intercepts this and adds 10min timeout + 3 retries.
+uv pip install --system --target /opt/pkgs \
+    torch \
+    transformers \
+    huggingface-hub \
+    accelerate \
+    numpy \
+    rich \
+    openai \
+    python-dotenv
+
+# Register /opt/pkgs as Python path
+mkdir -p /usr/local/lib/python3.12/dist-packages
+echo '/opt/pkgs' > /usr/local/lib/python3.12/dist-packages/pkgs.pth
+
+echo "Setup complete."

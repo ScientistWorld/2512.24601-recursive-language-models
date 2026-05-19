@@ -3,6 +3,6 @@
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
 gpus: 1
-test: false
+test: true
 milestone: none
-notes: "Attempt 12: Bake preinstalled packages into SIF via container.def %files directive. Copies /home/user/environment/preinstalled -> /opt/pkgs/ during build. No network, no pip, no setup.sh copying. Previous: attempt 11 failed (workspace not accessible in build context). Attempt 10 timed out (uv pip PyTorch download). %files runs in host context where /home/user IS the workspace."
+notes: "GPU smoke job for faithful RLM scaffold: generated S-NIAH subset, direct baseline, Algorithm 1-style RLM with external context and llm_query, then evaluation."

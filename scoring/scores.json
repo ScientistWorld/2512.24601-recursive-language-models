@@ -1,0 +1,22 @@
+{
+  "experiments": {
+    "sniah_retrieval": {
+      "description": "S-NIAH (Single Needle-in-a-Haystack): Retrieve a specific hidden fact embedded in a large corpus of unrelated text.",
+      "primary_metric": "accuracy",
+      "metrics": {
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.0
+        }
+      },
+      "results": {
+        "qwen3_1.7b_base": {
+          "accuracy": 20.0
+        },
+        "qwen3_1.7b_rlm": {
+          "accuracy": 10.0
+        }
+      }
+    }
+  }
+}

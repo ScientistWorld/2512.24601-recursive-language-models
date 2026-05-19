@@ -4,9 +4,10 @@
 
 - Paper thoroughly analyzed; key components identified
 - RLM method implementation (`method/run_rlm.py`): custom reimplementation using HuggingFace transformers pipeline (no vLLM server needed)
-  - REPL scaffold with context as variable
-  - Iterative code generation and execution
-  - FINAL/FINAL_VAR answer extraction
+  - Persistent REPL scaffold with full prompt stored as external `context`
+  - Root model receives metadata/prefix only, then writes Python against `context`
+  - Programmatic `llm_query(prompt)` sub-calls are callable from generated REPL code
+  - Iterative code generation/execution and `Final`/`FINAL`/`FINAL_VAR` answer extraction
 - Synthetic datasets generated: S-NIAH (30 tasks, 3 scales), OOLONG (10 tasks, ~524K chars), OOLONG-Pairs (20 tasks, ~128K chars)
 - Evaluation metrics: S-NIAH accuracy, OOLONG score (0.75^|y-y_hat|), OOLONG-Pairs F1
 - All scripts: evaluate.sh, reproduce.sh, download.sh, run.sh
@@ -44,13 +45,13 @@ None yet — awaiting first successful GPU job run.
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
-2. **Sub-LM calls**: Paper's `llm_query()` recursive sub-calls not yet implemented. Current implementation uses REPL code execution only.
+2. **Scale**: The first faithful smoke job runs a small S-NIAH subset before expanding to OOLONG and OOLONG-Pairs.
 3. **Dataset size**: Synthetic datasets (30/10/20) vs paper's 50/50/20. Designed to preserve task difficulty.
 4. **No fine-tuning**: Reproducing RLM scaffold only, not fine-tuned RLM-Qwen3-8B.
 
 ## Remaining
 
-1. Get container build and environment setup working
-2. Run GPU job: baseline + RLM on all three datasets
-3. Evaluate and compare against paper Table 1 numbers
+1. Run GPU smoke job for the faithful Algorithm 1-style scaffold on S-NIAH
+2. Evaluate whether RLM beats the direct baseline on non-trivial long-context retrieval
+3. Expand to OOLONG and OOLONG-Pairs if the smoke job succeeds
 4. Push milestone from `none` toward `core_claim`

@@ -31,7 +31,7 @@ from typing import Any
 # Configuration
 # =============================================================================
 
-MODEL_PATH = "/home/user/shared/models/Qwen3-1.7B"
+MODEL_PATH = "/home/user/data/downloads/Qwen3-1.7B"
 DATA_DIR = Path("/home/user/data")
 CHECKPOINT_DIR = Path("/home/user/checkpoints")
 
@@ -126,8 +126,10 @@ class LocalModel:
             trust_remote_code=True,
             local_files_only=True,
             torch_dtype=torch.float16 if device == "cuda" else torch.float32,
-            device_map="auto" if device == "cuda" else None,
+            low_cpu_mem_usage=True,
         )
+        if device == "cuda":
+            self.model = self.model.cuda()
         self.model.eval()
         self.device = device
         print(f"Model loaded on {device}")
@@ -135,6 +137,7 @@ class LocalModel:
     def generate(self, prompt: str, max_new_tokens: int = 512,
                  temperature: float = 0.0) -> tuple[str, int]:
         """Generate response and return (text, num_tokens_generated)."""
+        import torch
         from transformers import AutoTokenizer
 
         inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True,
@@ -193,17 +196,20 @@ def load_datasets() -> dict[str, list[dict[str, Any]]]:
 # REPL environment (simplified - no subprocess isolation needed for this scale)
 # =============================================================================
 
-def execute_repl_code(code: str, context: str, history: list[str]) -> tuple[str, dict]:
+def execute_repl_code(
+    code: str,
+    repl_globals: dict[str, Any],
+    repl_locals: dict[str, Any],
+) -> str:
     """
     Execute Python code in the REPL environment.
     Returns (stdout, variables_dict).
     """
-    # Create a safe execution environment
-    repl_globals = {
-        "context": context,
-        "__builtins__": __builtins__,
-    }
-    repl_locals = {}
+    # Import torch in the REPL so user code can use it
+    import torch
+    import re
+    import json as _json
+
     output_parts = []
 
     # Capture print output
@@ -218,33 +224,36 @@ def execute_repl_code(code: str, context: str, history: list[str]) -> tuple[str,
     except Exception as e:
         output_parts.append(f"[ERROR: {e}]")
 
-    stdout = "\n".join(output_parts)
-    return stdout, repl_locals
+    return "\n".join(output_parts)
 
 
-def extract_code_blocks(text: str) -> list[str]:
-    """Extract code blocks marked with 'repl' language identifier."""
-    pattern = r"```repl\s*(.*?)```"
-    return [m.strip() for m in re.findall(pattern, text, re.DOTALL)]
+def extract_code_blocks(text: str) -> tuple[list[str], str]:
+    """
+    Extract code blocks marked with 'repl' language identifier.
+    Returns (code_blocks, text_without_code_blocks).
+    Skips 'final' blocks (those contain FINAL answers, not executable code).
+    """
+    code_blocks = []
+    stripped = text
+    for match in re.finditer(r"```repl\s*(.*?)```", text, re.DOTALL):
+        code_blocks.append(match.group(1).strip())
+        stripped = stripped.replace(match.group(0), "```[executed]```", 1)
+    return code_blocks, stripped
 
 
 def find_final_answer(text: str) -> tuple[str | None, str | None]:
-    """Extract FINAL(...) or FINAL_VAR(...) from text."""
-    # FINAL(var_name) pattern
+    """Extract FINAL(...) from 'final' code blocks or from plain text."""
+    # Check 'final' code blocks first
+    m = re.search(r"```final\s*FINAL\s*\(\s*([^)]+)\s*\)", text, re.DOTALL)
+    if m:
+        return "FINAL", m.group(1).strip()
+    # Fall back to FINAL anywhere in text
     m = re.search(r"FINAL\s*\(\s*([^)]+)\s*\)", text, re.DOTALL)
     if m:
         return "FINAL", m.group(1).strip()
-
-    # FINAL_VAR pattern
     m = re.search(r"FINAL_VAR\s*\(\s*([^)]+)\s*\)", text, re.DOTALL)
     if m:
         return "FINAL_VAR", m.group(1).strip()
-
-    # Also check without underscore
-    m = re.search(r"FINAL\( ([^)]+) \)", text, re.DOTALL)
-    if m:
-        return "FINAL", m.group(1).strip()
-
     return None, None
 
 
@@ -252,26 +261,30 @@ def find_final_answer(text: str) -> tuple[str | None, str | None]:
 # RLM System Prompt
 # =============================================================================
 
-RLM_SYSTEM_PROMPT = """You are tasked with answering a query with associated context. You can access, transform, and analyze this context interactively in a REPL environment. You will be queried iteratively until you provide a final answer.
+RLM_SYSTEM_PROMPT = """You are a Recursive Language Model. Answer by writing Python for a persistent REPL.
 
-Your context is a string with context_length total characters.
-The REPL environment is initialized with:
-1. A 'context' variable containing extremely important information about your query.
-2. The ability to use print() statements to view the output of your REPL code.
+The full user document is NOT in your prompt. It is stored in the REPL variable `context`.
+Use code to inspect, search, slice, transform, and aggregate `context`. You may call
+`llm_query(prompt)` from inside Python to ask the same local model about a small snippet.
 
-Make sure to look through the context sufficiently before answering. Use the REPL to search, filter, and process the context programmatically.
-
-When you want to execute Python code in the REPL, wrap it in triple backticks with 'repl' language identifier. For example:
-
+Useful patterns:
 ```repl
-print(context[:500])
+for i, line in enumerate(context.split('\\n')):
+    if 'password' in line.lower() or 'secret' in line.lower() or 'code' in line.lower():
+        print(f"Line {i}: {line}")
 ```
 
-IMPORTANT: When you are done with the iterative process, you MUST provide a final answer inside a FINAL function. Do not use these tags unless you have completed your task. You have two options:
-1. Use FINAL(your answer) to provide the answer directly
-2. Use FINAL_VAR(variable_name) to return a variable from the REPL
+For aggregation tasks, parse all records in Python and set Final to the answer:
+```repl
+Final = "answer string"
+```
 
-Think step by step carefully, plan, and execute immediately."""
+Stop by assigning the Python variable Final in a repl block, or by outputting:
+```final
+FINAL(answer string)
+```
+
+Do not ask for the full document. Start with a ```repl code block."""
 
 
 # =============================================================================
@@ -302,14 +315,45 @@ def run_rlm(
     history = []
     num_iterations = 0
     total_tokens = 0
+    total_time = 0.0
+
+    def llm_query(prompt: str, max_new_tokens: int = 256) -> str:
+        nonlocal total_tokens, total_time
+        start = time.time()
+        text, n_tokens = model.generate(str(prompt), max_new_tokens=max_new_tokens, temperature=0.0)
+        total_time += time.time() - start
+        total_tokens += n_tokens
+        return text.strip()
+
+    repl_globals: dict[str, Any] = {
+        "context": context,
+        "question": question,
+        "llm_query": llm_query,
+        "re": re,
+        "json": json,
+        "__builtins__": __builtins__,
+    }
+    repl_locals: dict[str, Any] = {}
 
     for iteration in range(max_iterations):
         num_iterations += 1
 
-        # Build messages for this iteration
+        # Algorithm 1 style: the prompt itself stays external. The root LM only
+        # sees metadata and REPL observations, then writes code against `context`.
+        prefix = context[:1200].replace("\n", "\\n")
+        user_content = (
+            f"Question: {question}\n\n"
+            f"REPL variables: context (str, {context_len} characters), question (str), "
+            "llm_query(prompt) -> str.\n"
+            f"Context prefix preview: {prefix}\n"
+            "Write Python to inspect `context`. Keep printed output concise."
+        )
+        if history:
+            user_content += "\n\nPrevious search results are in the conversation history below."
+
         messages = [
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": f"Context ({context_len} chars): use the 'context' variable in REPL.\n\nQuestion: {question}"},
+            {"role": "user", "content": user_content},
         ]
 
         # Add history (truncated if needed)
@@ -326,41 +370,61 @@ def run_rlm(
             max_new_tokens=max_new_tokens,
             temperature=0.0,
         )
+        total_time += time.time() - start
         total_tokens += n_tokens
-        gen_time = time.time() - start
 
         response = raw_response.strip()
 
+        # Validate response - if it's gibberish or too short, stop early
+        if len(response) < 50:
+            return f"No answer found", total_time, num_iterations, total_tokens
+
+        # Check for gibberish patterns (very long repeating chars, etc.)
+        repeating = re.search(r'(.)\1{20,}', response)
+        if repeating:
+            return f"No answer found", total_time, num_iterations, total_tokens
+
         # Extract code blocks and execute
         stdout = ""
-        variables = {}
-        code_blocks = extract_code_blocks(response)
+        code_blocks, response_text = extract_code_blocks(response)
 
         for code in code_blocks:
-            out, vars_ = execute_repl_code(code, context, history)
+            out = execute_repl_code(code, repl_globals, repl_locals)
             stdout += "\n" + out
-            variables.update(vars_)
+
+        if "Final" in repl_locals:
+            return str(repl_locals["Final"]), total_time, num_iterations, total_tokens
+        if "Final" in repl_globals:
+            return str(repl_globals["Final"]), total_time, num_iterations, total_tokens
 
         # Add to history
         history.append({"role": "user", "content": f"[REPL Output]:\n{stdout}"})
         history.append({"role": "assistant", "content": response})
 
-        # Check for final answer
+        # Check for final answer: first in full model response, then in REPL stdout
         final_type, final_value = find_final_answer(response)
+        if not final_type:
+            final_type, final_value = find_final_answer(stdout)
         if final_type == "FINAL":
-            return final_value, gen_time, num_iterations, total_tokens
+            return final_value, total_time, num_iterations, total_tokens
         elif final_type == "FINAL_VAR":
             var_name = final_value
-            if var_name in variables:
-                return str(variables[var_name]), gen_time, num_iterations, total_tokens
-            # Try to find in response context
-            return final_value, gen_time, num_iterations, total_tokens
+            if var_name in repl_locals:
+                return str(repl_locals[var_name]), total_time, num_iterations, total_tokens
+            if var_name in repl_globals:
+                return str(repl_globals[var_name]), total_time, num_iterations, total_tokens
+            return final_value, total_time, num_iterations, total_tokens
 
         # If no code executed and no final answer, append response as assistant
         # and continue (the history already has the assistant message above)
 
-    # Max iterations reached
-    return "[MAX ITERATIONS REACHED]", sum(1 for _ in history) * 0.1, num_iterations, total_tokens
+        # Clear GPU memory between iterations
+        import torch
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    # Max iterations reached — return the last model response as the answer
+    return response.strip(), total_time, num_iterations, total_tokens
 
 
 def _build_prompt_from_messages(messages: list[dict]) -> str:
@@ -511,17 +575,12 @@ def run_experiment_batch(
             result.predicted = predicted
             result.execution_time = exec_time
 
-            # Check if prediction matches answer
-            predicted_clean = predicted.lower().strip()
-            answer_clean = str(answer).lower().strip()
+            # Check if prediction matches answer — use metrics logic
+            pred_lower = predicted.lower().strip()
+            ans_lower = str(answer).lower().strip()
+            code = ans_lower.split()[-1].rstrip('.').rstrip(',').rstrip(':')
 
-            if answer_clean in predicted_clean or predicted_clean in answer_clean:
-                result.success = True
-            elif len(answer_clean) > 3 and any(
-                ans_word in predicted_clean
-                for ans_word in answer_clean.split()
-                if len(ans_word) > 4
-            ):
+            if ans_lower in pred_lower or code in pred_lower:
                 result.success = True
             else:
                 result.success = False
@@ -542,6 +601,13 @@ def run_experiment_batch(
         if len(results) >= 3:
             save_results(results, output_path)
             results = []
+
+        # Clear GPU memory between RLM instances to prevent OOM
+        if method == "rlm":
+            import torch
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+                torch.cuda.synchronize()
 
     if results:
         save_results(results, output_path)

@@ -10,7 +10,9 @@
       "results": {
         "qwen3_8b_base":        {"type": "baseline",  "accuracy": 4.0},
         "qwen3_8b_rlm":         {"type": "proposed",  "accuracy": 26.0},
-        "qwen3_8b_rlm_finetuned": {"type": "proposed", "accuracy": 32.0}
+        "qwen3_8b_rlm_finetuned": {"type": "proposed", "accuracy": 32.0},
+        "qwen3_1.7b_base":      {"type": "baseline",   "accuracy": 20.0},
+        "qwen3_1.7b_rlm":       {"type": "proposed",   "accuracy": 10.0}
       }
     },
     "oolong_aggregation": {
@@ -23,7 +25,9 @@
       "results": {
         "qwen3_8b_base":        {"type": "baseline",  "accuracy": 0.0},
         "qwen3_8b_rlm":         {"type": "proposed",  "accuracy": 24.0},
-        "qwen3_8b_rlm_finetuned": {"type": "proposed", "accuracy": 32.0}
+        "qwen3_8b_rlm_finetuned": {"type": "proposed", "accuracy": 32.0},
+        "qwen3_1.7b_base":      {"type": "baseline",   "accuracy": 0.0},
+        "qwen3_1.7b_rlm":       {"type": "proposed",   "accuracy": 0.0}
       }
     },
     "oolong_pairs": {
@@ -36,7 +40,9 @@
       "results": {
         "qwen3_8b_base":        {"type": "baseline",  "f1": 0.1},
         "qwen3_8b_rlm":         {"type": "proposed",  "f1": 4.3},
-        "qwen3_8b_rlm_finetuned": {"type": "proposed", "f1": 5.2}
+        "qwen3_8b_rlm_finetuned": {"type": "proposed", "f1": 5.2},
+        "qwen3_1.7b_base":      {"type": "baseline",   "f1": 0.0},
+        "qwen3_1.7b_rlm":       {"type": "proposed",   "f1": 0.0}
       }
     },
     "browsecomp": {

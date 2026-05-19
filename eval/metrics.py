@@ -77,11 +77,20 @@ def compute_sniah_accuracy(results: list[dict]) -> float:
     for item in results:
         predicted = str(item.get("predicted", "")).strip()
         answer = str(item.get("answer", "")).strip()
-        # Normalise: lower-case, remove trailing punctuation
-        if predicted.lower().strip(answer.lower()) == "" or (
-            predicted.lower() in answer.lower()
-        ):
+
+        # Normalize both
+        pred_lower = predicted.lower()
+        ans_lower = answer.lower()
+
+        # Extract the "code" from the answer (last word, stripped of trailing punctuation)
+        # e.g. "Remember: the special password is DIP930." -> "dip930"
+        code = ans_lower.split()[-1].rstrip('.').rstrip(',').rstrip(':')
+
+        # Correct if: (1) the answer phrase is a substring of the prediction,
+        # or (2) the extracted code appears in the prediction
+        if ans_lower in pred_lower or code in pred_lower:
             correct += 1
+
     return (correct / len(results)) * 100.0
 
 
