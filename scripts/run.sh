@@ -24,7 +24,11 @@ if [ ! -e /home/user/data/downloads/Qwen3-1.7B ] && [ -d /home/user/shared/model
     ln -s /home/user/shared/models/Qwen3-1.7B /home/user/data/downloads/Qwen3-1.7B
 fi
 python3 /home/user/data/generate.py
-rm -f /home/user/checkpoints/oolong_results_baseline.json /home/user/checkpoints/oolong_results_rlm.json
+rm -f \
+    /home/user/checkpoints/oolong_results_baseline.json \
+    /home/user/checkpoints/oolong_results_rlm.json \
+    /home/user/checkpoints/oolong_pairs_results_baseline.json \
+    /home/user/checkpoints/oolong_pairs_results_rlm.json
 
 # Step 1: Run non-retrieval OOLONG semantic aggregation count tasks.
 # Instances 0-5 cover all six coarse categories over a context longer than the
@@ -43,6 +47,25 @@ python3 /home/user/method/run_rlm.py \
     --instance-ids 0,1,2,3,4,5 \
     --max-iterations 4 \
     --max-tokens 3072
+echo ""
+
+# Step 1b: Run one OOLONG-Pairs instance as a secondary pairwise aggregation
+# smoke test. This uses the same RLM scaffold but requires building a user set
+# and then materializing all pair combinations from that set.
+echo "=== Step 1b: Running OOLONG-Pairs secondary smoke ==="
+python3 /home/user/method/run_rlm.py \
+    --dataset oolong_pairs \
+    --method baseline \
+    --instance-ids 0 \
+    --max-tokens 1024
+echo ""
+
+python3 /home/user/method/run_rlm.py \
+    --dataset oolong_pairs \
+    --method rlm \
+    --instance-ids 0 \
+    --max-iterations 4 \
+    --max-tokens 4096
 echo ""
 
 # Step 2: Evaluate.

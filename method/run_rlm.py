@@ -222,6 +222,18 @@ def is_trec_count_subcall(prompt: str) -> bool:
     )
 
 
+def is_trec_user_subcall(prompt: str) -> bool:
+    """Detect OOLONG-Pairs child calls that should return matching user IDs."""
+    low = prompt.lower()
+    if "instance:" not in low or "user_" not in low:
+        return False
+    if not ("classify" in low or "category" in low or "class" in low):
+        return False
+    if "users=" in low or "user ids" in low or "user_ids" in low:
+        return True
+    return "target class:" in low and "user" in low and "return" in low
+
+
 def extract_quoted_target(text: str) -> str | None:
     """Extract a quoted category target from questions such as "about 'location'"."""
     m = re.search(r"'([^']+)'", text)
@@ -257,6 +269,23 @@ def extract_instance_questions(prompt: str) -> list[str]:
     return questions
 
 
+def extract_user_instance_questions(prompt: str) -> list[tuple[str, str]]:
+    """Return (user_id, question) pairs from TREC-style lines in a subcall."""
+    rows: list[tuple[str, str]] = []
+    for line in prompt.splitlines():
+        if "Instance:" not in line or "User:" not in line:
+            continue
+        user_match = re.search(r"\bUser:\s*(user_\d{4})\b", line, flags=re.I)
+        if not user_match:
+            continue
+        _, question_text = line.split("Instance:", 1)
+        question_text = question_text.strip()
+        if "?" not in question_text and not question_text.lower().startswith(("expand ", "define ")):
+            continue
+        rows.append((user_match.group(1).lower(), question_text))
+    return rows
+
+
 def build_count_prompt(questions: list[str], target_class: str | None) -> str:
     """Build a compact TREC chunk-counting prompt for a recursive subcall."""
     target = target_class or "the requested target class"
@@ -276,6 +305,30 @@ def build_count_prompt(questions: list[str], target_class: str | None) -> str:
         "Return exactly two lines and no other text:\n"
         "LABELS=<comma-separated class labels in question order>\n"
         "COUNT=<number of LABELS equal to the target class>\n\n"
+        f"{lines}"
+    )
+
+
+def build_user_prompt(rows: list[tuple[str, str]], target_class: str | None) -> str:
+    """Build a compact prompt asking which users have target-class questions."""
+    target = target_class or "the requested target class"
+    lines = "\n".join(
+        f"{i + 1}. User: {user} || Instance: {question}"
+        for i, (user, question) in enumerate(rows)
+    )
+    return (
+        "Task: identify users whose TREC-style question belongs to a target class.\n"
+        f"Target class: {target}\n"
+        "Classify by expected answer type, not incidental words in names or dates.\n"
+        "Use these coarse classes:\n"
+        "- location: answer is a place, city, country, region, coordinate, university, state, or continent.\n"
+        "- numeric: answer is a count, year, date, duration, measurement, percentage, temperature, speed, or population.\n"
+        "- entity: answer is a non-person, non-place thing: product, formula, title, organization, species, object, or type.\n"
+        "- description: answer is an explanation, definition, property, cause, role, meaning, or process.\n"
+        "- abbreviation: answer expands or decodes an acronym, abbreviation, or short form.\n"
+        "- human: answer is a person, inventor, founder, author, leader, scientist, artist, explorer, or award recipient.\n"
+        "Return exactly one line and no other text:\n"
+        "USERS=<comma-separated user ids whose question label equals the target class, or NONE>\n\n"
         f"{lines}"
     )
 
@@ -314,6 +367,15 @@ def parse_count_reply(
     if len(nums) == 1:
         return int(nums[0])
     return None
+
+
+def parse_users_reply(reply: str) -> set[str]:
+    """Parse a USERS=<...> reply into a set of user IDs."""
+    m = re.search(r"USERS\s*=\s*([^\n\r]+)", reply, re.I)
+    text = m.group(1) if m else reply
+    if text.strip().upper() == "NONE":
+        return set()
+    return set(re.findall(r"user_\d{4}", text.lower()))
 
 
 def enforce_count_subcall_contract(prompt: str, target_class: str | None = None) -> str:
@@ -559,6 +621,45 @@ RLM_FEW_SHOT_MESSAGES = [
             "```\n"
         ),
     },
+    {
+        "role": "user",
+        "content": (
+            "Question: List all pairs of user IDs where both users have at least one "
+            "'human' question. Format: [(user_id_1, user_id_2), ...] in sorted order by first ID, then second ID.\n\n"
+            "REPL variables: context (str, 128000 characters), question (str), llm_query(prompt) -> str.\n"
+            "Context metadata: 1600 lines. First 5 line lengths: [90, 82, 87, 76, 95].\n"
+            "Write Python to inspect `context`. Keep printed output concise."
+        ),
+    },
+    {
+        "role": "assistant",
+        "content": (
+            "```repl\n"
+            "import re, itertools\n"
+            "target = re.search(r\"'([^']+)'\", question).group(1)\n"
+            "lines = [line for line in context.splitlines() if 'Instance:' in line and 'User:' in line]\n"
+            "category_guide = '''Classify each question into exactly one TREC coarse class:\n"
+            "location: places, cities, countries, regions, coordinates, where questions.\n"
+            "numeric: counts, years, dates, durations, measurements, percentages.\n"
+            "entity: named things, products, formulas, titles, organizations, species.\n"
+            "description: definitions, explanations, properties, causes, roles.\n"
+            "abbreviation: acronyms, expansions, short forms.\n"
+            "human: people, inventors, founders, authors, leaders, award recipients.'''\n"
+            "users = set()\n"
+            "chunk_size = 20\n"
+            "for start in range(0, len(lines), chunk_size):\n"
+            "    chunk = '\\n'.join(lines[start:start+chunk_size])\n"
+            "    prompt = (category_guide + f\"\\n\\nTarget class: {target}\\n\"\n"
+            "              \"Return exactly USERS=<comma-separated user ids whose Instance question belongs to the target class, or NONE>.\\n\\n\" + chunk)\n"
+            "    reply = llm_query(prompt, max_new_tokens=128)\n"
+            "    users.update(re.findall(r\"user_\\d{4}\", reply.lower()))\n"
+            "    print(f\"processed {min(start+chunk_size, len(lines))}/{len(lines)}; users={len(users)}\")\n"
+            "ordered = sorted(users)\n"
+            "pairs = [(a, b) for i, a in enumerate(ordered) for b in ordered[i+1:]]\n"
+            "Final = str(pairs)\n"
+            "```\n"
+        ),
+    },
 ]
 
 
@@ -600,7 +701,21 @@ def run_rlm(
         nonlocal total_tokens, total_time, sub_calls
         sub_calls += 1
         sub_prompt = str(prompt)
-        if is_trec_count_subcall(sub_prompt):
+        if is_trec_user_subcall(sub_prompt):
+            if question_target:
+                sub_prompt = sub_prompt.replace("{target}", question_target)
+            rows = extract_user_instance_questions(sub_prompt)
+            if len(rows) > 5:
+                users: set[str] = set()
+                for offset in range(0, len(rows), 5):
+                    child_prompt = build_user_prompt(rows[offset:offset + 5], question_target)
+                    child_reply = llm_query(child_prompt, max_new_tokens=128)
+                    users.update(parse_users_reply(child_reply))
+                return "USERS=" + (",".join(sorted(users)) if users else "NONE")
+            if rows:
+                sub_prompt = build_user_prompt(rows, question_target)
+            max_new_tokens = max(max_new_tokens, 128)
+        elif is_trec_count_subcall(sub_prompt):
             if question_target:
                 sub_prompt = sub_prompt.replace("{target}", question_target)
             questions = extract_instance_questions(sub_prompt)
@@ -676,6 +791,14 @@ def run_rlm(
                 "batch them, call `llm_query()` for each batch, require each sub-call "
                 "to return exactly `COUNT=<integer>`, parse those counts, sum them, "
                 "and assign `Final` to the summed count."
+            )
+        if "pairs of user ids" in question.lower():
+            user_content += (
+                "\nThis is a pairwise semantic aggregation task: first identify the user IDs "
+                "whose `Instance:` question belongs to the quoted target class by batching "
+                "records and calling `llm_query()`. Require child calls to return exactly "
+                "`USERS=<comma-separated user ids or NONE>`, then compute all unique sorted "
+                "pairs of the matching users in Python and assign `Final` to that pair list."
             )
         if history:
             user_content += "\n\nPrevious search results are in the conversation history below."

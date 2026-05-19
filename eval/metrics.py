@@ -9,6 +9,7 @@ Supports three benchmarks:
 
 from __future__ import annotations
 
+import ast
 import re
 from typing import Any
 
@@ -166,18 +167,46 @@ def compute_f1_score(results: list[dict]) -> float:
     if not results:
         return 0.0
 
+    def normalise_items(value: Any) -> set[str]:
+        """Normalize scalar labels or user-id pairs into comparable set keys."""
+        if isinstance(value, list):
+            items: set[str] = set()
+            for entry in value:
+                if isinstance(entry, (list, tuple)) and len(entry) == 2:
+                    a, b = sorted((str(entry[0]).strip().lower(), str(entry[1]).strip().lower()))
+                    if a and b:
+                        items.add(f"{a}|{b}")
+                elif str(entry).strip():
+                    items.add(str(entry).strip().lower())
+            return items
+
+        text = str(value).strip()
+        if not text:
+            return set()
+
+        try:
+            parsed = ast.literal_eval(text)
+        except (SyntaxError, ValueError):
+            parsed = None
+        if isinstance(parsed, list):
+            parsed_items = normalise_items(parsed)
+            if parsed_items:
+                return parsed_items
+
+        user_ids = re.findall(r"user_\d{4}", text.lower())
+        if len(user_ids) >= 2:
+            pairs = set()
+            for i in range(0, len(user_ids) - 1, 2):
+                a, b = sorted((user_ids[i], user_ids[i + 1]))
+                pairs.add(f"{a}|{b}")
+            return pairs
+
+        return {label.strip().lower() for label in text.split(",") if label.strip()}
+
     f1_scores = []
     for item in results:
-        gt_set = set(
-            label.strip().lower()
-            for label in str(item.get("answer", "")).split(",")
-            if label.strip()
-        )
-        pred_set = set(
-            label.strip().lower()
-            for label in str(item.get("predicted", "")).split(",")
-            if label.strip()
-        )
+        gt_set = normalise_items(item.get("answer", ""))
+        pred_set = normalise_items(item.get("predicted", ""))
 
         if not gt_set and not pred_set:
             f1_scores.append(1.0)

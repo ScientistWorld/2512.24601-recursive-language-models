@@ -68,5 +68,10 @@
 - The tighter "main information need" wording hurt location, numeric, and entity counts; the human trace still showed a one-line class-list `COUNT=` prompt bypassing normalization.
 - Restored the stronger answer-type label guidance and kept the useful broader detection for class-list count prompts before retrying the sweep.
 
+### [2026-05-19 06:30] - core_claim_plus
+- Job `19ed6cc0-11c` improved the six-category scaled OOLONG result beyond the previous best.
+- Direct Qwen3-1.7B baseline remained 0.0, while RLM scored 29.8465 average with 108.0 recursive sub-calls on average.
+- Added an OOLONG-Pairs secondary smoke job and fixed pairwise F1 normalization so structured user-ID pairs are scored as pair sets rather than comma-split text fragments.
+
 ## Stop Justification
-- Not stopped. The next submitted job retries the six-category OOLONG sweep with restored answer-type guidance plus broader class-list sub-call normalization.
+- Not stopped. The next submitted job keeps the confirmed OOLONG sweep and adds one OOLONG-Pairs secondary smoke run.

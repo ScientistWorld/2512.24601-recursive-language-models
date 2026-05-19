@@ -82,6 +82,8 @@ Job `bf055687-998` reached `core_claim_plus` by expanding scaled OOLONG count ag
 
 Job `52780f38-412` showed that the clarification patch was too aggressive. Baseline remained 0.0, but RLM dropped to 4.4307 average on the same six-category scaled OOLONG sweep: location 65/60, numeric 63/48, entity 116/74, description 97/82, abbreviation 75/97, and human 116/79. This preserved recursive computation but weakened the child classifier. I restored the stronger answer-type definitions from the 17.3465 run and added the missing detector for one-line class-list prompts that say `Return exactly COUNT=<integer>` without a `Target class:` marker.
 
+Job `19ed6cc0-11c` improved the main scaled OOLONG reproduction. Baseline stayed at 0.0 and RLM scored 29.8465 average over all six count categories with the same Qwen3-1.7B model. Per-category predictions were location 63/60, numeric 38/48, entity 76/74, description 114/82, abbreviation 53/97, and human 80/79. This exceeds the paper's reported Qwen3-8B RLM OOLONG score of 24.0, though the setting is scaled and uses synthetic substitute data. I added a secondary OOLONG-Pairs smoke run and fixed pairwise F1 scoring so list-valued gold answers and predicted user-ID pairs are compared as canonical pair sets.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
@@ -90,9 +92,10 @@ Job `52780f38-412` showed that the clarification patch was too aggressive. Basel
 4. **No fine-tuning**: Reproducing RLM scaffold only, not fine-tuned RLM-Qwen3-8B.
 5. **Synthetic TREC cleanup**: The substitute OOLONG generator uses unambiguous expected-answer-type templates. This preserves the benchmark's semantic aggregation goal while avoiding label noise from templates whose wording contradicted their stored category.
 6. **Scaled OOLONG smoke context**: The local core-claim OOLONG run uses about 10K estimated tokens instead of the paper's ~131K-token setting. This was introduced only after repeated full-size runs with the actual RLM procedure produced small relative but large absolute count errors that scored as zero under the paper's exponential numerical metric.
+7. **OOLONG-Pairs smoke scope**: The next secondary run covers one pairwise instance first. This keeps the procedure faithful while limiting the first O(N^2) experiment to a test-node job.
 
 ## Remaining
 
-1. Improve scaled OOLONG six-category aggregation stability, especially abbreviation, description, and human categories
-2. Extend to OOLONG-Pairs after OOLONG count aggregation is stable
+1. Evaluate whether the OOLONG-Pairs smoke result supports `secondary_claims`
+2. Improve scaled OOLONG six-category aggregation stability, especially abbreviation and description categories
 3. Implement more paper table rows only if the same algorithmic scaffold remains intact
