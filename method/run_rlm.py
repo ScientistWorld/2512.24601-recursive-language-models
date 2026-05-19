@@ -252,10 +252,10 @@ def build_count_prompt(questions: list[str], target_class: str | None) -> str:
         "- description: answer is an explanation, definition, property, cause, role, meaning, or process.\n"
         "- abbreviation: answer expands or decodes an acronym, abbreviation, or short form.\n"
         "- human: answer is a person, inventor, founder, author, leader, scientist, artist, explorer, or award recipient.\n"
-        "For each numbered question, write 1 if its expected answer type is the target class and 0 otherwise.\n"
+        "Classify each numbered question into exactly one coarse class.\n"
         "Return exactly two lines and no other text:\n"
-        "FLAGS=<comma-separated 0/1 values in question order>\n"
-        "COUNT=<sum of FLAGS>\n\n"
+        "LABELS=<comma-separated class labels in question order>\n"
+        "COUNT=<number of LABELS equal to the target class>\n\n"
         f"{lines}"
     )
 
@@ -323,10 +323,10 @@ def enforce_count_subcall_contract(prompt: str, target_class: str | None = None)
         "- description: answer is an explanation, definition, property, cause, role, meaning, or process.\n"
         "- abbreviation: answer expands or decodes an acronym, abbreviation, or short form.\n"
         "- human: answer is a person, inventor, founder, author, leader, scientist, artist, explorer, or award recipient.\n"
-        "For each entry, write 1 if its expected answer type is the target class and 0 otherwise.\n"
+        "Classify each entry into exactly one coarse class.\n"
         "Return exactly two lines and no other text:\n"
-        "FLAGS=<comma-separated 0/1 values in entry order>\n"
-        "COUNT=<sum of FLAGS>\n\n"
+        "LABELS=<comma-separated class labels in entry order>\n"
+        "COUNT=<number of LABELS equal to the target class>\n\n"
         f"{prompt}"
     )
 

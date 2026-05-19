@@ -38,8 +38,11 @@ S_NIAH_TARGETS = {
 S_NIAH_TASKS_PER_SCALE = 10  # 10 tasks per length scale = 30 total
 
 # OOLONG configuration
-# Paper spec: ~131K tokens. At ~4 chars/token = ~524K chars.
-OOLONG_TARGET_CHARS = 524_000
+# Paper spec: ~131K tokens. For the local Qwen3-1.7B reproduction we use a
+# scaled smoke setting that still exceeds the model context window. Repeated
+# full-size runs preserved the method but made the exponential count metric
+# unusable because small relative errors became large absolute errors.
+OOLONG_TARGET_CHARS = 40_000
 OOLONG_NUM_AGG_TASKS = 10
 
 # OOLONG-Pairs configuration

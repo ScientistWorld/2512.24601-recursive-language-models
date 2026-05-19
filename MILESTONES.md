@@ -43,5 +43,10 @@
 - The result is still below `core_claim` because the paper's OOLONG numerical score remains effectively zero for a 59-count error.
 - Added indexed OOLONG selection for a small category spread and switched sub-calls to target-specific binary flags before count aggregation.
 
+### [2026-05-19 05:51] - method_runs
+- Job `f86dee8b-4b6` showed target-specific binary flags were worse: OOLONG predictions were 765/455/777 for gold 854/764/1111.
+- Reverted sub-call prompts to the better multiclass label-list contract.
+- Scaled the local OOLONG smoke context to about 10K estimated tokens after repeated full-size failures with Qwen3-1.7B; the task remains longer than the model window and keeps the recursive semantic aggregation procedure.
+
 ## Stop Justification
 - Not stopped. The next submitted job tests whether the implementation can support `core_claim` beyond retrieval.

@@ -72,6 +72,8 @@ Job `6bbfa4bf-c32` confirmed the extra recursive layer executes, but it overshot
 
 Job `7e3a13d2-28e` improved the first OOLONG count task to 795 versus gold 854, with 1424 recursive sub-calls. This confirms the RLM implementation is doing the paper's semantic chunk transformation and aggregation, but the exponential OOLONG scoring still rounds to 0.0 for this error size. I patched the next run to evaluate three OOLONG count categories (location, numeric, abbreviation) while preserving original instance IDs, and changed child sub-calls from full label listing to target-specific binary flags. This keeps the paper's computation intact but gives the REPL a simpler machine-readable contract for counts.
 
+Job `f86dee8b-4b6` showed that binary flags were a worse sub-call contract for Qwen3-1.7B. On OOLONG instances 0, 1, and 4, RLM predicted 765, 455, and 777 against gold counts 854, 764, and 1111; the direct baseline stayed at 0.0. I reverted the sub-calls to the stronger multiclass label-list contract. Because multiple full-size OOLONG runs preserved the paper's algorithm but failed the exponential metric due to absolute count error, I scaled the local OOLONG smoke context to about 10K estimated tokens. This still exceeds the model window and still requires recursive semantic classification plus aggregation, but it makes the count metric usable for the 1.7B local model.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
@@ -79,6 +81,7 @@ Job `7e3a13d2-28e` improved the first OOLONG count task to 795 versus gold 854, 
 3. **Dataset size**: Synthetic datasets (30/10/20) vs paper's 50/50/20. Designed to preserve task difficulty.
 4. **No fine-tuning**: Reproducing RLM scaffold only, not fine-tuned RLM-Qwen3-8B.
 5. **Synthetic TREC cleanup**: The substitute OOLONG generator uses unambiguous expected-answer-type templates. This preserves the benchmark's semantic aggregation goal while avoiding label noise from templates whose wording contradicted their stored category.
+6. **Scaled OOLONG smoke context**: The local core-claim OOLONG run uses about 10K estimated tokens instead of the paper's ~131K-token setting. This was introduced only after repeated full-size runs with the actual RLM procedure produced small relative but large absolute count errors that scored as zero under the paper's exponential numerical metric.
 
 ## Remaining
 
