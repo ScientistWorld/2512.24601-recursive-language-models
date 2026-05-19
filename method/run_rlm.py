@@ -621,6 +621,9 @@ RLM_FEW_SHOT_MESSAGES = [
             "```\n"
         ),
     },
+]
+
+RLM_PAIR_FEW_SHOT_MESSAGES = [
     {
         "role": "user",
         "content": (
@@ -696,6 +699,7 @@ def run_rlm(
     subcall_samples: list[dict[str, str]] = []
     trace: list[dict[str, str]] = []
     question_target = extract_quoted_target(question)
+    is_pair_task = "pairs of user ids" in question.lower()
 
     def llm_query(prompt: str, max_new_tokens: int = 256) -> str:
         nonlocal total_tokens, total_time, sub_calls
@@ -792,7 +796,7 @@ def run_rlm(
                 "to return exactly `COUNT=<integer>`, parse those counts, sum them, "
                 "and assign `Final` to the summed count."
             )
-        if "pairs of user ids" in question.lower():
+        if is_pair_task:
             user_content += (
                 "\nThis is a pairwise semantic aggregation task: first identify the user IDs "
                 "whose `Instance:` question belongs to the quoted target class by batching "
@@ -806,6 +810,7 @@ def run_rlm(
         messages = [
             {"role": "system", "content": system_prompt},
             *RLM_FEW_SHOT_MESSAGES,
+            *(RLM_PAIR_FEW_SHOT_MESSAGES if is_pair_task else []),
             {"role": "user", "content": user_content},
         ]
 

@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Job 19ed6cc0-11c improved six-category scaled OOLONG to 29.8465 vs baseline 0.0. This job keeps that sweep and adds one OOLONG-Pairs secondary smoke run with canonical pair F1 scoring and recursive user-set subcalls."
+notes: "Job abc40a1e-309 showed OOLONG-Pairs RLM F1 22.9557 vs baseline 0.0, but always-on pair few-shot regressed OOLONG to 0.0. This retry gates pair-specific few-shot examples to pair tasks while rerunning the combined OOLONG and OOLONG-Pairs sweep."

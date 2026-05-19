@@ -73,5 +73,10 @@
 - Direct Qwen3-1.7B baseline remained 0.0, while RLM scored 29.8465 average with 108.0 recursive sub-calls on average.
 - Added an OOLONG-Pairs secondary smoke job and fixed pairwise F1 normalization so structured user-ID pairs are scored as pair sets rather than comma-split text fragments.
 
+### [2026-05-19 06:39] - core_claim_plus
+- Job `abc40a1e-309` produced a positive OOLONG-Pairs smoke result: direct baseline F1 was 0.0 while RLM F1 was 22.9557 with 186 recursive sub-calls.
+- The same job regressed scaled OOLONG aggregation to 0.0 because pair-specific few-shot examples were included for all tasks and disrupted count-task root code generation.
+- Gated OOLONG-Pairs few-shot examples to pair tasks only before retrying the combined OOLONG plus OOLONG-Pairs sweep.
+
 ## Stop Justification
-- Not stopped. The next submitted job keeps the confirmed OOLONG sweep and adds one OOLONG-Pairs secondary smoke run.
+- Not stopped. The next submitted job retries the combined sweep with pair-specific prompting isolated from count aggregation tasks.

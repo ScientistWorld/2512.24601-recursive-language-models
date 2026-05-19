@@ -84,6 +84,8 @@ Job `52780f38-412` showed that the clarification patch was too aggressive. Basel
 
 Job `19ed6cc0-11c` improved the main scaled OOLONG reproduction. Baseline stayed at 0.0 and RLM scored 29.8465 average over all six count categories with the same Qwen3-1.7B model. Per-category predictions were location 63/60, numeric 38/48, entity 76/74, description 114/82, abbreviation 53/97, and human 80/79. This exceeds the paper's reported Qwen3-8B RLM OOLONG score of 24.0, though the setting is scaled and uses synthetic substitute data. I added a secondary OOLONG-Pairs smoke run and fixed pairwise F1 scoring so list-valued gold answers and predicted user-ID pairs are compared as canonical pair sets.
 
+Job `abc40a1e-309` showed that the OOLONG-Pairs extension is viable but introduced prompt cross-contamination. On the one-instance pairwise smoke test, the direct baseline scored 0.0 F1 and RLM scored 22.9557 F1 with 186 recursive sub-calls. However, adding the pair-specific few-shot globally regressed the previously strong six-category OOLONG count sweep to 0.0. I gated the pair few-shot trajectory so count aggregation uses the previously successful root-code pattern, while pairwise tasks still receive the user-set recursion example.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
@@ -96,6 +98,6 @@ Job `19ed6cc0-11c` improved the main scaled OOLONG reproduction. Baseline stayed
 
 ## Remaining
 
-1. Evaluate whether the OOLONG-Pairs smoke result supports `secondary_claims`
+1. Retry the combined OOLONG plus OOLONG-Pairs run after gating pair-specific prompting
 2. Improve scaled OOLONG six-category aggregation stability, especially abbreviation and description categories
 3. Implement more paper table rows only if the same algorithmic scaffold remains intact
