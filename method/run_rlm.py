@@ -208,6 +208,49 @@ def extract_quoted_target(text: str) -> str | None:
     return m.group(1).strip() if m else None
 
 
+def extract_instance_questions(prompt: str) -> list[str]:
+    """Return the question text after each Instance marker in a subcall prompt."""
+    questions: list[str] = []
+    for line in prompt.splitlines():
+        if "Instance:" not in line:
+            continue
+        question_text = line.split("Instance:", 1)[1].strip()
+        if question_text:
+            questions.append(question_text)
+    return questions
+
+
+def build_count_prompt(questions: list[str], target_class: str | None) -> str:
+    """Build a compact TREC chunk-counting prompt for a recursive subcall."""
+    target = target_class or "the requested target class"
+    lines = "\n".join(f"{i + 1}. Instance: {q}" for i, q in enumerate(questions))
+    return (
+        "Task: count entries in a chunk of TREC-style questions.\n"
+        f"Target class to count: {target}\n"
+        "Classify each numbered question into exactly one coarse class:\n"
+        "- location: places, cities, countries, regions, coordinates, universities, where questions.\n"
+        "- numeric: counts, years, dates, durations, measurements, percentages, how-many/how-long questions.\n"
+        "- entity: named things, products, formulas, titles, organizations, species.\n"
+        "- description: definitions, explanations, properties, causes, roles, meanings, processes.\n"
+        "- abbreviation: acronyms, expansions, short forms.\n"
+        "- human: people, inventors, founders, authors, leaders, award recipients.\n"
+        "Count how many numbered questions are in the target class.\n"
+        "Return exactly one line in this format and no other text: COUNT=<integer>\n\n"
+        f"{lines}"
+    )
+
+
+def parse_count_reply(reply: str) -> int | None:
+    """Parse COUNT=<integer> or a bare integer from a subcall reply."""
+    m = re.search(r"COUNT\s*=\s*(\d+)", reply, re.I)
+    if m:
+        return int(m.group(1))
+    nums = re.findall(r"\d+", reply)
+    if len(nums) == 1:
+        return int(nums[0])
+    return None
+
+
 def enforce_count_subcall_contract(prompt: str, target_class: str | None = None) -> str:
     """
     Make the recursive subproblem's output contract explicit.
@@ -491,7 +534,20 @@ def run_rlm(
         if is_trec_count_subcall(sub_prompt):
             if question_target:
                 sub_prompt = sub_prompt.replace("{target}", question_target)
-            sub_prompt = enforce_count_subcall_contract(sub_prompt, question_target)
+            questions = extract_instance_questions(sub_prompt)
+            if len(questions) > 5:
+                total = 0
+                for offset in range(0, len(questions), 5):
+                    child_prompt = build_count_prompt(questions[offset:offset + 5], question_target)
+                    child_reply = llm_query(child_prompt, max_new_tokens=64)
+                    child_count = parse_count_reply(child_reply)
+                    if child_count is not None:
+                        total += child_count
+                return f"COUNT={total}"
+            if questions:
+                sub_prompt = build_count_prompt(questions, question_target)
+            else:
+                sub_prompt = enforce_count_subcall_contract(sub_prompt, question_target)
             max_new_tokens = max(max_new_tokens, 64)
         start = time.time()
         text, n_tokens = model.generate_messages(
@@ -599,7 +655,7 @@ def run_rlm(
             "response": response[:1000],
             "code": "\n\n".join(code_blocks)[:1000],
             "stdout": stdout[:1000],
-            "subcall_samples": json.dumps(subcall_samples, ensure_ascii=False)[:2000],
+            "subcall_samples": subcall_samples[:8],
         })
 
         if "Final" in repl_env:

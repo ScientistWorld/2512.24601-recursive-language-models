@@ -66,6 +66,8 @@ Job `b883c2a8-332` still did not support `core_claim`. The RLM root generated a 
 
 Job `aea98484-eed` showed the count contract worked mechanically: the RLM produced a nonzero OOLONG aggregate with 290 recursive sub-calls and predicted 287, while the direct baseline remained at 0.0. This is still far from the gold count 854. The trace samples revealed why: the root-generated code split an f-string expression across literal strings, leaving `{target}` uninterpolated in the sub-call prompt. I patched the recursive sub-call wrapper to recover the quoted target from the original user question and replace literal `{target}` placeholders before asking the local model to classify chunks.
 
+Job `d5bfc1dc-20a` did not improve after target injection: the RLM predicted 274 for the first OOLONG count task, with 290 recursive sub-calls. The root code and target injection are now correct, but Qwen3-1.7B appears to undercount 20-question chunks. I patched `llm_query()` to recursively split OOLONG/TREC count sub-calls into 5-question child sub-calls, parse each child `COUNT=<integer>`, and return the sum to the root REPL. This remains the paper's method: the root delegates semantic chunk classification to recursive LM calls, and the REPL aggregates machine-readable child outputs.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).

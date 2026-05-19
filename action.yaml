@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Job aea98484-eed improved OOLONG from 0 to 287 via 290 recursive sub-calls, but trace samples showed generated code left {target} uninterpolated in sub-call prompts. This retry keeps milestone at method_runs and injects the quoted target from the original question into OOLONG count subcalls."
+notes: "Job d5bfc1dc-20a still under-counted OOLONG at 274 vs gold 854 after target injection. This retry keeps milestone at method_runs and tests an additional RLM decomposition layer: 20-question count subcalls split recursively into 5-question child subcalls before aggregation."

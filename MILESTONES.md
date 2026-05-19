@@ -28,5 +28,10 @@
 - Trace samples showed the root-generated REPL code accidentally left `{target}` literal in the sub-call prompt, so sub-calls counted an unspecified class.
 - Patched the recursive sub-call wrapper to recover the quoted target from the original question and inject it into TREC/OOLONG count prompts.
 
+### [2026-05-19 00:00] - method_runs
+- Job `d5bfc1dc-20a` still under-counted OOLONG, predicting 274 versus gold 854 after target injection.
+- The failure is now a sub-call scale issue: Qwen3-1.7B tends to return about one location per 20-question chunk.
+- Added an additional recursive decomposition layer so large OOLONG count sub-calls split into 5-question child sub-calls before summing.
+
 ## Stop Justification
 - Not stopped. The next submitted job tests whether the implementation can support `core_claim` beyond retrieval.
