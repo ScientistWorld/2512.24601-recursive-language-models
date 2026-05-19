@@ -60,6 +60,8 @@ class ExperimentResult:
     num_iterations: int = 0
     execution_time: float = 0.0
     tokens_used: int = 0
+    root_calls: int = 0
+    sub_calls: int = 0
     trace: list[dict[str, str]] = field(default_factory=list)
     timestamp: str = ""
 
@@ -77,6 +79,8 @@ class ExperimentResult:
             "num_iterations": self.num_iterations,
             "execution_time": self.execution_time,
             "tokens_used": self.tokens_used,
+            "root_calls": self.root_calls,
+            "sub_calls": self.sub_calls,
             "trace": self.trace,
             "timestamp": self.timestamp,
         }
@@ -402,7 +406,7 @@ def run_rlm(
     model: LocalModel,
     max_iterations: int = 10,
     max_new_tokens: int = 2048,
-) -> tuple[str, float, int, int, list[dict[str, str]]]:
+) -> tuple[str, float, int, int, int, list[dict[str, str]]]:
     """
     Run RLM method: use the RLM scaffold with REPL-based iteration.
 
@@ -421,10 +425,12 @@ def run_rlm(
     num_iterations = 0
     total_tokens = 0
     total_time = 0.0
+    sub_calls = 0
     trace: list[dict[str, str]] = []
 
     def llm_query(prompt: str, max_new_tokens: int = 256) -> str:
-        nonlocal total_tokens, total_time
+        nonlocal total_tokens, total_time, sub_calls
+        sub_calls += 1
         start = time.time()
         text, n_tokens = model.generate_messages(
             [
@@ -495,13 +501,13 @@ def run_rlm(
         # Validate response - if it's gibberish or too short, stop early
         if len(response) < 50:
             trace.append({"response": response, "stdout": "", "code": ""})
-            return f"No answer found", total_time, num_iterations, total_tokens, trace
+            return f"No answer found", total_time, num_iterations, total_tokens, sub_calls, trace
 
         # Check for gibberish patterns (very long repeating chars, etc.)
         repeating = re.search(r'(.)\1{20,}', response)
         if repeating:
             trace.append({"response": response[:500], "stdout": "", "code": ""})
-            return f"No answer found", total_time, num_iterations, total_tokens, trace
+            return f"No answer found", total_time, num_iterations, total_tokens, sub_calls, trace
 
         # Extract code blocks and execute
         stdout = ""
@@ -521,7 +527,7 @@ def run_rlm(
         })
 
         if "Final" in repl_env:
-            return str(repl_env["Final"]), total_time, num_iterations, total_tokens, trace
+            return str(repl_env["Final"]), total_time, num_iterations, total_tokens, sub_calls, trace
 
         # Add to history
         history.append({"role": "user", "content": f"[REPL Output]:\n{stdout}"})
@@ -532,12 +538,12 @@ def run_rlm(
         if not final_type:
             final_type, final_value = find_final_answer(stdout)
         if final_type == "FINAL":
-            return final_value, total_time, num_iterations, total_tokens, trace
+            return final_value, total_time, num_iterations, total_tokens, sub_calls, trace
         elif final_type == "FINAL_VAR":
             var_name = final_value
             if var_name in repl_env:
-                return str(repl_env[var_name]), total_time, num_iterations, total_tokens, trace
-            return final_value, total_time, num_iterations, total_tokens, trace
+                return str(repl_env[var_name]), total_time, num_iterations, total_tokens, sub_calls, trace
+            return final_value, total_time, num_iterations, total_tokens, sub_calls, trace
 
         # If no code executed and no final answer, append response as assistant
         # and continue (the history already has the assistant message above)
@@ -548,7 +554,7 @@ def run_rlm(
             torch.cuda.empty_cache()
 
     # Max iterations reached — return the last model response as the answer
-    return response.strip(), total_time, num_iterations, total_tokens, trace
+    return response.strip(), total_time, num_iterations, total_tokens, sub_calls, trace
 
 
 def _build_prompt_from_messages(messages: list[dict]) -> str:
@@ -681,7 +687,7 @@ def run_experiment_batch(
 
         try:
             if method == "rlm":
-                predicted, exec_time, num_iters, tokens_used, trace = run_rlm(
+                predicted, exec_time, num_iters, tokens_used, sub_calls, trace = run_rlm(
                     question=question,
                     context=context,
                     model=model,
@@ -690,6 +696,8 @@ def run_experiment_batch(
                 )
                 result.num_iterations = num_iters
                 result.tokens_used = tokens_used
+                result.root_calls = num_iters
+                result.sub_calls = sub_calls
                 result.trace = trace
             elif method == "baseline":
                 predicted, exec_time, tokens_used = run_baseline(
@@ -699,6 +707,8 @@ def run_experiment_batch(
                     max_new_tokens=baseline_max_tokens,
                 )
                 result.tokens_used = tokens_used
+                result.root_calls = 1
+                result.sub_calls = 0
             else:
                 raise ValueError(f"Unknown method: {method}")
 

@@ -7,7 +7,9 @@
       "metrics": {
         "accuracy": {"higher_is_better": true, "coefficient": 1.0},
         "model_params_B": {"higher_is_better": false, "coefficient": -0.05},
-        "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1}
+        "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1},
+        "root_calls_avg": {"higher_is_better": false, "coefficient": -0.05},
+        "sub_calls_avg": {"higher_is_better": false, "coefficient": -0.05}
       },
       "results": {
         "qwen3_8b_base":        {"type": "baseline",  "accuracy": 4.0, "model_params_B": 8.0},
@@ -24,7 +26,9 @@
       "metrics": {
         "accuracy": {"higher_is_better": true, "coefficient": 1.0},
         "model_params_B": {"higher_is_better": false, "coefficient": -0.05},
-        "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1}
+        "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1},
+        "root_calls_avg": {"higher_is_better": false, "coefficient": -0.05},
+        "sub_calls_avg": {"higher_is_better": false, "coefficient": -0.05}
       },
       "results": {
         "qwen3_8b_base":        {"type": "baseline",  "accuracy": 0.0, "model_params_B": 8.0},
@@ -41,7 +45,9 @@
       "metrics": {
         "f1": {"higher_is_better": true, "coefficient": 1.0},
         "model_params_B": {"higher_is_better": false, "coefficient": -0.05},
-        "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1}
+        "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1},
+        "root_calls_avg": {"higher_is_better": false, "coefficient": -0.05},
+        "sub_calls_avg": {"higher_is_better": false, "coefficient": -0.05}
       },
       "results": {
         "qwen3_8b_base":        {"type": "baseline",  "f1": 0.1, "model_params_B": 8.0},
@@ -58,7 +64,9 @@
       "metrics": {
         "accuracy": {"higher_is_better": true, "coefficient": 1.0},
         "model_params_B": {"higher_is_better": false, "coefficient": -0.05},
-        "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1}
+        "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1},
+        "root_calls_avg": {"higher_is_better": false, "coefficient": -0.05},
+        "sub_calls_avg": {"higher_is_better": false, "coefficient": -0.05}
       },
       "results": {
         "qwen3_8b_base":        {"type": "baseline",  "accuracy": 0.0, "model_params_B": 8.0},

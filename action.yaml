@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Audit found S-NIAH alone is too narrow for core_claim. This job keeps the working S-NIAH scaffold and adds a one-instance OOLONG semantic aggregation run with token-use scoring to test recursive sub-calls beyond retrieval."
+notes: "Continuation audit kept milestone at method_runs, fixed evaluator gold-label loading, and added root/sub-call counters. This GPU test job runs a one-instance OOLONG semantic aggregation baseline and RLM smoke test to check recursive sub-calls beyond retrieval."

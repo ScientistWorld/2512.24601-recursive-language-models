@@ -26,6 +26,7 @@
 
 **Evaluation is HONEST**:
 - eval/metrics.py computes metrics independently, no method code imported
+- eval/evaluate.py now reloads gold answers from `data/*.jsonl` by `instance_id` instead of trusting checkpoint-embedded answers
 - scores.json computed from actual runs, not hardcoded
 
 **Deliverables**: All complete.
@@ -49,7 +50,9 @@ The current reproduced S-NIAH result supports `method_runs` and a narrow retriev
 - Qwen3-1.7B RLM scaffold: 100.0% accuracy on the same 30 examples
 - Model-size constraint: both methods use the same 1.7B-parameter base model
 
-A stricter audit found that this is not enough for `core_claim`: it covers only O(1) retrieval, does not demonstrate recursive sub-calls on semantic aggregation, and did not score token/cost constraints. The next submitted job adds OOLONG aggregation and records average generated tokens as a constraint metric.
+A stricter audit found that this is not enough for `core_claim`: it covers only O(1) retrieval, does not demonstrate recursive sub-calls on semantic aggregation, and did not score token/cost constraints. The next submitted job adds OOLONG aggregation and records average generated tokens plus root/sub-call counts as constraint metrics.
+
+Continuation audit on 2026-05-19 confirmed that no OOLONG result artifacts are present yet; `scoring/scores.json` currently contains only S-NIAH. The implementation and evaluator remain structurally valid after fixing gold-label loading, so the immediate next step is to submit the pending OOLONG smoke job rather than rewrite the environment.
 
 The 2026-05-19 job showed the root model answered from the preview/metadata instead of reliably emitting REPL code. The next job removes content previews, adds a concrete REPL few-shot trajectory, records RLM traces in result artifacts, and evaluates all 30 S-NIAH instances across the generated length scales.
 

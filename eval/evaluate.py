@@ -28,6 +28,7 @@ _SCRIPT_DIR = Path(__file__).resolve().parent
 _PROJECT_ROOT = _SCRIPT_DIR.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
+_DATA_DIR = _PROJECT_ROOT / "data"
 
 # Local imports
 from eval import metrics
@@ -45,6 +46,12 @@ _RESULT_FILE_PREFIXES: dict[str, tuple[str, str]] = {
     "sniah_results": ("sniah_retrieval", "compute_sniah_accuracy"),
     "oolong_results": ("oolong_aggregation", "compute_oolong_score"),
     "oolong_pairs_results": ("oolong_pairs", "compute_f1_score"),
+}
+
+_EXPERIMENT_DATASETS = {
+    "sniah_retrieval": "sniah",
+    "oolong_aggregation": "oolong",
+    "oolong_pairs": "oolong_pairs",
 }
 
 # Model name variants written to scores.json. These are local scaled
@@ -69,6 +76,8 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
             "accuracy": {"higher_is_better": True, "coefficient": 1.0},
             "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
             "generated_tokens_avg": {"higher_is_better": False, "coefficient": -0.1},
+            "root_calls_avg": {"higher_is_better": False, "coefficient": -0.05},
+            "sub_calls_avg": {"higher_is_better": False, "coefficient": -0.05},
         },
     },
     "oolong_aggregation": {
@@ -82,6 +91,8 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
             "accuracy": {"higher_is_better": True, "coefficient": 1.0},
             "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
             "generated_tokens_avg": {"higher_is_better": False, "coefficient": -0.1},
+            "root_calls_avg": {"higher_is_better": False, "coefficient": -0.05},
+            "sub_calls_avg": {"higher_is_better": False, "coefficient": -0.05},
         },
     },
     "oolong_pairs": {
@@ -94,6 +105,8 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
             "f1": {"higher_is_better": True, "coefficient": 1.0},
             "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
             "generated_tokens_avg": {"higher_is_better": False, "coefficient": -0.1},
+            "root_calls_avg": {"higher_is_better": False, "coefficient": -0.05},
+            "sub_calls_avg": {"higher_is_better": False, "coefficient": -0.05},
         },
     },
 }
@@ -185,6 +198,62 @@ def load_results(filepath: Path) -> list[dict]:
                 )
 
     return data
+
+
+def load_gold_answers(dataset_name: str) -> dict[int, Any]:
+    """Load immutable gold answers from data/<dataset>.jsonl by instance id."""
+    path = _DATA_DIR / f"{dataset_name}.jsonl"
+    if not path.exists():
+        print(f"ERROR: Gold dataset not found: {path}", file=sys.stderr)
+        sys.exit(1)
+
+    gold: dict[int, Any] = {}
+    with open(path, encoding="utf-8") as fh:
+        for idx, line in enumerate(fh):
+            if not line.strip():
+                continue
+            try:
+                item = json.loads(line)
+            except json.JSONDecodeError as exc:
+                print(f"ERROR: Could not parse {path}:{idx + 1}: {exc}", file=sys.stderr)
+                sys.exit(1)
+            if "answer" not in item:
+                print(f"ERROR: Gold item {idx} in {path} is missing 'answer'", file=sys.stderr)
+                sys.exit(1)
+            gold[idx] = item["answer"]
+    return gold
+
+
+def attach_gold_answers(results: list[dict], dataset_name: str) -> list[dict]:
+    """
+    Return result rows with `answer` replaced by trusted labels from data/.
+
+    Checkpoint files are method outputs and must not be trusted for ground truth:
+    future methods should only control predictions.  We keep all other output
+    fields intact for metric and constraint reporting.
+    """
+    gold = load_gold_answers(dataset_name)
+    scored: list[dict] = []
+    for fallback_id, item in enumerate(results):
+        instance_id = item.get("instance_id", fallback_id)
+        if not isinstance(instance_id, int):
+            print(
+                f"ERROR: Result item {fallback_id} has non-integer instance_id={instance_id!r}",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        if instance_id not in gold:
+            print(
+                f"ERROR: Result item {fallback_id} references missing gold instance {instance_id} "
+                f"for dataset {dataset_name}",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        row = dict(item)
+        row["answer"] = gold[instance_id]
+        row["instance_id"] = instance_id
+        scored.append(row)
+    return scored
 
 
 def compute_metric(results: list[dict], metric_name: str) -> float:
@@ -294,9 +363,10 @@ def build_scores_json(
 
         exp_key, metric_fn_name = _RESULT_FILE_PREFIXES[stripped]
         model_name = _get_model_variant(stem)
+        dataset_name = _EXPERIMENT_DATASETS[exp_key]
 
         # Load results
-        results = load_results(filepath)
+        results = attach_gold_answers(load_results(filepath), dataset_name)
 
         # Compute the primary metric
         primary_metric = _EXPERIMENT_META[exp_key]["primary_metric"]
@@ -321,6 +391,8 @@ def build_scores_json(
             primary_metric: round(score, 4),
             "model_params_B": MODEL_PARAMS_B.get(model_name, 1.7),
             "generated_tokens_avg": round(_average_numeric(results, "tokens_used"), 4),
+            "root_calls_avg": round(_average_calls(results, model_name, "root_calls"), 4),
+            "sub_calls_avg": round(_average_calls(results, model_name, "sub_calls"), 4),
         }
 
     return {"experiments": experiments}
@@ -332,6 +404,26 @@ def _average_numeric(results: list[dict], field: str) -> float:
         value = item.get(field)
         if isinstance(value, (int, float)):
             values.append(float(value))
+    if not values:
+        return 0.0
+    return sum(values) / len(values)
+
+
+def _average_calls(results: list[dict], model_name: str, field: str) -> float:
+    """Average call counters, with conservative fallbacks for older artifacts."""
+    values = []
+    for item in results:
+        value = item.get(field)
+        if isinstance(value, (int, float)):
+            values.append(float(value))
+            continue
+        if field == "root_calls":
+            if model_name == RLM_MODEL_NAME:
+                values.append(float(item.get("num_iterations") or 0))
+            else:
+                values.append(1.0)
+        elif field == "sub_calls":
+            values.append(0.0)
     if not values:
         return 0.0
     return sum(values) / len(values)
