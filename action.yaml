@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Job f86dee8b-4b6 showed binary FLAGS subcalls were worse on full-size OOLONG. This retry keeps milestone at method_runs and tests the better label-list subcall contract on a scaled ~10K-token OOLONG location-count smoke task that remains longer than the model window."
+notes: "Job 3abd2ada-a16 showed the scaled OOLONG root loop ran but its category-guide subcalls bypassed the count-contract wrapper and returned prose, producing 0 vs gold 60. This retry keeps milestone at method_runs and tests broader OOLONG subcall detection on the same scaled location-count task."

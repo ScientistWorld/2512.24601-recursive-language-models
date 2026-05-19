@@ -199,7 +199,22 @@ def strip_thinking(text: str) -> str:
 def is_trec_count_subcall(prompt: str) -> bool:
     """Detect OOLONG-style recursive subcalls that need a count response."""
     low = prompt.lower()
-    return "target class:" in low and "instance:" in low and ("classify" in low or "count" in low)
+    if "instance:" not in low:
+        return False
+    if not ("classify" in low or "count" in low):
+        return False
+    if "target class:" in low or "target class to count:" in low:
+        return True
+    # Root-generated OOLONG code sometimes relies on the outer question for the
+    # target and only sends a category guide plus a chunk. Those are still the
+    # paper's recursive semantic classification subproblems and need the same
+    # machine-readable child contract.
+    return (
+        "location:" in low
+        and "numeric:" in low
+        and "entity:" in low
+        and "human:" in low
+    )
 
 
 def extract_quoted_target(text: str) -> str | None:

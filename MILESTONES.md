@@ -48,5 +48,10 @@
 - Reverted sub-call prompts to the better multiclass label-list contract.
 - Scaled the local OOLONG smoke context to about 10K estimated tokens after repeated full-size failures with Qwen3-1.7B; the task remains longer than the model window and keeps the recursive semantic aggregation procedure.
 
+### [2026-05-19 05:57] - method_runs
+- Job `3abd2ada-a16` did not support `core_claim`: on the scaled OOLONG task, RLM predicted 0 for gold 60 while the direct baseline also scored 0.0.
+- The trace showed the root model generated recursive chunking code, but its sub-call prompt omitted the literal `Target class:` marker and bypassed the enforced count contract.
+- Broadened OOLONG sub-call detection to recognize category-guide classification chunks and normalize them using the target recovered from the outer question.
+
 ## Stop Justification
 - Not stopped. The next submitted job tests whether the implementation can support `core_claim` beyond retrieval.

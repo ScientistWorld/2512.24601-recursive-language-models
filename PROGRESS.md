@@ -74,6 +74,8 @@ Job `7e3a13d2-28e` improved the first OOLONG count task to 795 versus gold 854, 
 
 Job `f86dee8b-4b6` showed that binary flags were a worse sub-call contract for Qwen3-1.7B. On OOLONG instances 0, 1, and 4, RLM predicted 765, 455, and 777 against gold counts 854, 764, and 1111; the direct baseline stayed at 0.0. I reverted the sub-calls to the stronger multiclass label-list contract. Because multiple full-size OOLONG runs preserved the paper's algorithm but failed the exponential metric due to absolute count error, I scaled the local OOLONG smoke context to about 10K estimated tokens. This still exceeds the model window and still requires recursive semantic classification plus aggregation, but it makes the count metric usable for the 1.7B local model.
 
+Job `3abd2ada-a16` showed one more scaffold bug rather than a negative result for the method. The scaled OOLONG location-count task has gold count 60; the direct baseline scored 0.0 and RLM also predicted 0. The RLM trace confirmed the root generated the paper-style recursive chunking loop and made 22 `llm_query()` calls, but its prompt used a category guide plus chunk without the exact `Target class:` marker. That bypassed the wrapper that enforces machine-readable child count contracts, so the small model returned prose labels that the root parser treated as zero. I broadened the detector so any OOLONG-style category-guide chunk is normalized and counted using the target recovered from the outer question.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
