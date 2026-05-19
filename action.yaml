@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retest RLM after removing content previews and adding a REPL few-shot. Runs baseline and RLM on all 30 S-NIAH instances across scales, records traces, then evaluates."
+notes: "Retest all 30 S-NIAH examples after fixing the persistent REPL exec namespace bug that made generated comprehensions fail."

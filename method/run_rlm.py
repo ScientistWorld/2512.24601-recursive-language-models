@@ -223,29 +223,33 @@ def load_datasets() -> dict[str, list[dict[str, Any]]]:
 
 def execute_repl_code(
     code: str,
-    repl_globals: dict[str, Any],
-    repl_locals: dict[str, Any],
+    repl_env: dict[str, Any],
 ) -> str:
     """
     Execute Python code in the REPL environment.
-    Returns (stdout, variables_dict).
+    Returns captured stdout.
+
+    Use one persistent namespace for globals and locals. Python comprehensions
+    executed via exec(code, globals, locals) only close over globals; using two
+    dictionaries made valid generated code such as `any(p in low ...)` fail
+    with `name 'low' is not defined`.
     """
-    # Import torch in the REPL so user code can use it
+    # Import common modules in the REPL so generated code can use them.
     import torch
-    import re
-    import json as _json
+    repl_env.setdefault("torch", torch)
+    repl_env.setdefault("re", re)
+    repl_env.setdefault("json", json)
 
     output_parts = []
 
     # Capture print output
-    old_print = print
     def capture_print(*args, **kwargs):
         s = " ".join(str(a) for a in args)
         output_parts.append(s)
-    repl_globals["print"] = capture_print
+    repl_env["print"] = capture_print
 
     try:
-        exec(code, repl_globals, repl_locals)
+        exec(code, repl_env, repl_env)
     except Exception as e:
         output_parts.append(f"[ERROR: {e}]")
 
@@ -295,11 +299,12 @@ Use code to inspect, search, slice, transform, and aggregate `context`. You may 
 Useful patterns:
 ```repl
 for i, line in enumerate(context.split('\\n')):
-    if 'password' in line.lower() or 'secret' in line.lower() or 'code' in line.lower():
+    low = line.lower()
+    if any(p in low for p in ['secret', 'password', 'hidden key', 'authentication token', 'secure token', 'unlock code', 'access code', 'authorization code', 'passphrase']):
         print(f"Line {i}: {line}")
 ```
 If the question asks for an exact hidden/secret fact, search all lines for
-secret/password/key/token/code/passphrase phrases and set `Final` to the full
+secret/password/key/token/passphrase phrases and set `Final` to the full
 matching sentence, not just the code.
 
 For aggregation tasks, parse all records in Python and set Final to the answer:
@@ -329,7 +334,7 @@ RLM_FEW_SHOT_MESSAGES = [
         "role": "assistant",
         "content": (
             "```repl\n"
-            "patterns = ['secret', 'password', 'hidden key', 'special password', 'authentication token', 'unlock code', 'access code', 'passphrase']\n"
+            "patterns = ['secret', 'password', 'hidden key', 'special password', 'authentication token', 'secure token', 'unlock code', 'access code', 'authorization code', 'passphrase']\n"
             "for line in context.splitlines():\n"
             "    low = line.lower()\n"
             "    if any(p in low for p in patterns):\n"
@@ -382,7 +387,7 @@ def run_rlm(
         total_tokens += n_tokens
         return text.strip()
 
-    repl_globals: dict[str, Any] = {
+    repl_env: dict[str, Any] = {
         "context": context,
         "question": question,
         "llm_query": llm_query,
@@ -390,7 +395,6 @@ def run_rlm(
         "json": json,
         "__builtins__": __builtins__,
     }
-    repl_locals: dict[str, Any] = {}
 
     for iteration in range(max_iterations):
         num_iterations += 1
@@ -447,7 +451,7 @@ def run_rlm(
         code_blocks, response_text = extract_code_blocks(response)
 
         for code in code_blocks:
-            out = execute_repl_code(code, repl_globals, repl_locals)
+            out = execute_repl_code(code, repl_env)
             stdout += "\n" + out
 
         if not code_blocks:
@@ -459,10 +463,8 @@ def run_rlm(
             "stdout": stdout[:1000],
         })
 
-        if "Final" in repl_locals:
-            return str(repl_locals["Final"]), total_time, num_iterations, total_tokens, trace
-        if "Final" in repl_globals:
-            return str(repl_globals["Final"]), total_time, num_iterations, total_tokens, trace
+        if "Final" in repl_env:
+            return str(repl_env["Final"]), total_time, num_iterations, total_tokens, trace
 
         # Add to history
         history.append({"role": "user", "content": f"[REPL Output]:\n{stdout}"})
@@ -476,10 +478,8 @@ def run_rlm(
             return final_value, total_time, num_iterations, total_tokens, trace
         elif final_type == "FINAL_VAR":
             var_name = final_value
-            if var_name in repl_locals:
-                return str(repl_locals[var_name]), total_time, num_iterations, total_tokens, trace
-            if var_name in repl_globals:
-                return str(repl_globals[var_name]), total_time, num_iterations, total_tokens, trace
+            if var_name in repl_env:
+                return str(repl_env[var_name]), total_time, num_iterations, total_tokens, trace
             return final_value, total_time, num_iterations, total_tokens, trace
 
         # If no code executed and no final answer, append response as assistant

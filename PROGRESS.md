@@ -48,6 +48,8 @@ These numbers establish only that the method runs. They do not support the core 
 
 The 2026-05-19 job showed the root model answered from the preview/metadata instead of reliably emitting REPL code. The next job removes content previews, adds a concrete REPL few-shot trajectory, records RLM traces in result artifacts, and evaluates all 30 S-NIAH instances across the generated length scales.
 
+The next all-S-NIAH job (`4730e17b-a4a`) showed a narrower implementation bug rather than a prompting failure: RLM generated the desired Python search loop, but the REPL used separate `exec` globals and locals, so generator comprehensions could not see the loop variable `low`. Direct baseline scored 3.33% and RLM scored 0.0%. The executor now uses a single persistent namespace, and a local unit check confirms the previously failing loop sets `Final` correctly.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
