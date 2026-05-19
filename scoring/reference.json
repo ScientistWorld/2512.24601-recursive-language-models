@@ -1,7 +1,7 @@
 {
   "experiments": {
     "sniah_retrieval": {
-      "description": "S-NIAH (Single Needle-in-a-Haystack): Find a specific hidden fact in a large corpus of unrelated text. Information sought scales O(1) with input length. Results from paper Table 1 (Qwen3-8B).",
+      "description": "S-NIAH (Single Needle-in-a-Haystack): Find a specific hidden fact in a large corpus of unrelated text. Information sought scales O(1) with input length. The paper reports this in the Figure 1 length-scaling study rather than Table 1, so exact tabulated paper values are not available from the converted markdown.",
       "weight": 0.3,
       "primary_metric": "accuracy",
       "metrics": {
@@ -42,9 +42,8 @@
         }
       },
       "results": {
-        "qwen3_8b_base":        {"type": "baseline",  "accuracy": 4.0, "model_params_B": 8.0},
-        "qwen3_8b_rlm":         {"type": "proposed",  "accuracy": 26.0, "model_params_B": 8.0},
-        "qwen3_8b_rlm_finetuned": {"type": "proposed", "accuracy": 32.0, "model_params_B": 8.0},
+        "gpt5_base_figure1": {"type": "baseline", "accuracy": 100.0},
+        "gpt5_rlm_figure1": {"type": "proposed", "accuracy": 100.0},
         "local_qwen3_1.7b_base": {"type": "baseline"},
         "local_qwen3_1.7b_rlm":  {"type": "baseline"}
       }

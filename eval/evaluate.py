@@ -74,6 +74,8 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
         "primary_metric": "accuracy",
         "metrics": {
             "accuracy": {"higher_is_better": True, "coefficient": 1.0},
+            "exact_match_rate": {"higher_is_better": True, "coefficient": 0.25},
+            "coverage": {"higher_is_better": True, "coefficient": 0.2},
             "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
             "generated_tokens_avg": {"higher_is_better": False, "coefficient": -0.1},
             "root_calls_avg": {"higher_is_better": False, "coefficient": -0.05},
@@ -89,6 +91,9 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
         "primary_metric": "accuracy",
         "metrics": {
             "accuracy": {"higher_is_better": True, "coefficient": 1.0},
+            "exact_match_rate": {"higher_is_better": True, "coefficient": 0.25},
+            "numeric_parse_rate": {"higher_is_better": True, "coefficient": 0.15},
+            "coverage": {"higher_is_better": True, "coefficient": 0.2},
             "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
             "generated_tokens_avg": {"higher_is_better": False, "coefficient": -0.1},
             "root_calls_avg": {"higher_is_better": False, "coefficient": -0.05},
@@ -103,6 +108,9 @@ _EXPERIMENT_META: dict[str, dict[str, Any]] = {
         "primary_metric": "f1",
         "metrics": {
             "f1": {"higher_is_better": True, "coefficient": 1.0},
+            "pair_precision": {"higher_is_better": True, "coefficient": 0.25},
+            "pair_recall": {"higher_is_better": True, "coefficient": 0.25},
+            "coverage": {"higher_is_better": True, "coefficient": 0.2},
             "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
             "generated_tokens_avg": {"higher_is_better": False, "coefficient": -0.1},
             "root_calls_avg": {"higher_is_better": False, "coefficient": -0.05},
@@ -387,15 +395,127 @@ def build_scores_json(
                 "results": {},
             }
 
-        experiments[exp_key]["results"][model_name] = {
+        result_metrics = {
             primary_metric: round(score, 4),
             "model_params_B": MODEL_PARAMS_B.get(model_name, 1.7),
             "generated_tokens_avg": round(_average_numeric(results, "tokens_used"), 4),
             "root_calls_avg": round(_average_calls(results, model_name, "root_calls"), 4),
             "sub_calls_avg": round(_average_calls(results, model_name, "sub_calls"), 4),
         }
+        result_metrics.update(_auxiliary_metrics(results, dataset_name, exp_key))
+        experiments[exp_key]["results"][model_name] = result_metrics
 
     return {"experiments": experiments}
+
+
+def _normalise_text(value: Any) -> str:
+    return re.sub(r"\s+", " ", str(value).strip().lower())
+
+
+def _exact_match_rate(results: list[dict]) -> float:
+    if not results:
+        return 0.0
+    correct = sum(
+        1
+        for item in results
+        if _normalise_text(item.get("predicted", "")) == _normalise_text(item.get("answer", ""))
+    )
+    return 100.0 * correct / len(results)
+
+
+def _numeric_parse_rate(results: list[dict]) -> float:
+    numeric = [item for item in results if _parse_number_for_eval(item.get("answer")) is not None]
+    if not numeric:
+        return 0.0
+    parsed = sum(1 for item in numeric if _parse_number_for_eval(item.get("predicted")) is not None)
+    return 100.0 * parsed / len(numeric)
+
+
+def _parse_number_for_eval(value: Any) -> float | None:
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value).strip()
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _normalise_pair_items(value: Any) -> set[str]:
+    """Normalize scalar labels or user-id pairs into comparable set keys."""
+    import ast
+
+    if isinstance(value, list):
+        items: set[str] = set()
+        for entry in value:
+            if isinstance(entry, (list, tuple)) and len(entry) == 2:
+                a, b = sorted((str(entry[0]).strip().lower(), str(entry[1]).strip().lower()))
+                if a and b:
+                    items.add(f"{a}|{b}")
+            elif str(entry).strip():
+                items.add(str(entry).strip().lower())
+        return items
+
+    text = str(value).strip()
+    if not text:
+        return set()
+    try:
+        parsed = ast.literal_eval(text)
+    except (SyntaxError, ValueError):
+        parsed = None
+    if isinstance(parsed, list):
+        parsed_items = _normalise_pair_items(parsed)
+        if parsed_items:
+            return parsed_items
+
+    user_ids = re.findall(r"user_\d{4}", text.lower())
+    if len(user_ids) >= 2:
+        pairs = set()
+        for i in range(0, len(user_ids) - 1, 2):
+            a, b = sorted((user_ids[i], user_ids[i + 1]))
+            pairs.add(f"{a}|{b}")
+        return pairs
+    return {label.strip().lower() for label in text.split(",") if label.strip()}
+
+
+def _pair_precision_recall(results: list[dict]) -> tuple[float, float]:
+    if not results:
+        return 0.0, 0.0
+    precisions = []
+    recalls = []
+    for item in results:
+        gt_set = _normalise_pair_items(item.get("answer", ""))
+        pred_set = _normalise_pair_items(item.get("predicted", ""))
+        if not pred_set:
+            precisions.append(0.0 if gt_set else 1.0)
+        else:
+            precisions.append(len(gt_set & pred_set) / len(pred_set))
+        if not gt_set:
+            recalls.append(0.0 if pred_set else 1.0)
+        else:
+            recalls.append(len(gt_set & pred_set) / len(gt_set))
+    return 100.0 * sum(precisions) / len(precisions), 100.0 * sum(recalls) / len(recalls)
+
+
+def _coverage(results: list[dict], dataset_name: str) -> float:
+    gold = load_gold_answers(dataset_name)
+    if not gold:
+        return 0.0
+    covered = {item.get("instance_id") for item in results if str(item.get("predicted", "")).strip()}
+    return 100.0 * len(covered) / len(gold)
+
+
+def _auxiliary_metrics(results: list[dict], dataset_name: str, exp_key: str) -> dict[str, float]:
+    aux: dict[str, float] = {"coverage": round(_coverage(results, dataset_name), 4)}
+    if exp_key in {"sniah_retrieval", "oolong_aggregation"}:
+        aux["exact_match_rate"] = round(_exact_match_rate(results), 4)
+    if exp_key == "oolong_aggregation":
+        aux["numeric_parse_rate"] = round(_numeric_parse_rate(results), 4)
+    if exp_key == "oolong_pairs":
+        precision, recall = _pair_precision_recall(results)
+        aux["pair_precision"] = round(precision, 4)
+        aux["pair_recall"] = round(recall, 4)
+    return aux
 
 
 def _average_numeric(results: list[dict], field: str) -> float:

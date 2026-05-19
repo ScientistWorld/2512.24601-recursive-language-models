@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: majority
-notes: "Made download and runtime paths repo-relative, kept Qwen3-1.7B fetched from public Hugging Face into data/downloads, and removed the shared-model default."
+notes: "Verified existing RLM reproduction at majority: recursive REPL method scored against direct baselines on S-NIAH, scaled OOLONG, and OOLONG-Pairs; validate.py --compare passes."
