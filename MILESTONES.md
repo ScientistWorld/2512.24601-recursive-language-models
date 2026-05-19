@@ -13,3 +13,8 @@
 - Continuing audit found the implementation is now a recognizable RLM scaffold, but prior S-NIAH scores do not support `core_claim` because RLM underperforms the direct baseline.
 - Fixed the local Qwen interface to use the model's native chat template for both baseline and RLM calls.
 - Resubmitting the S-NIAH smoke job to test whether the faithful scaffold now produces usable REPL code.
+
+### [2026-05-19 04:25] - method_runs
+- Reviewed job `e1a5b269-0c6`: baseline scored 16.7% and RLM scored 0.0% on six shortest S-NIAH examples, so `core_claim` is not met.
+- Diagnosed the failure as root-model misuse of prompt preview/metadata rather than full-context REPL search.
+- Removed content previews from the root prompt, added an RLM REPL few-shot example, added per-instance traces, and expanded the next job to all 30 S-NIAH examples.

@@ -41,10 +41,12 @@
 ## Results
 
 Latest committed scores are from a pre-audit S-NIAH run:
-- Qwen3-1.7B direct baseline: 20.0% accuracy
-- Qwen3-1.7B RLM scaffold: 10.0% accuracy
+- Qwen3-1.7B direct baseline: 16.7% accuracy on the 6-example smoke set
+- Qwen3-1.7B RLM scaffold: 0.0% accuracy on the 6-example smoke set
 
 These numbers establish only that the method runs. They do not support the core claim because the RLM is below the direct baseline. The current turn fixed the Qwen chat formatting and is resubmitting a smoke job.
+
+The 2026-05-19 job showed the root model answered from the preview/metadata instead of reliably emitting REPL code. The next job removes content previews, adds a concrete REPL few-shot trajectory, records RLM traces in result artifacts, and evaluates all 30 S-NIAH instances across the generated length scales.
 
 ## Deviations from Paper
 

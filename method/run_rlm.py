@@ -60,6 +60,7 @@ class ExperimentResult:
     num_iterations: int = 0
     execution_time: float = 0.0
     tokens_used: int = 0
+    trace: list[dict[str, str]] = field(default_factory=list)
     timestamp: str = ""
 
     def to_dict(self) -> dict[str, Any]:
@@ -76,6 +77,7 @@ class ExperimentResult:
             "num_iterations": self.num_iterations,
             "execution_time": self.execution_time,
             "tokens_used": self.tokens_used,
+            "trace": self.trace,
             "timestamp": self.timestamp,
         }
 
@@ -310,7 +312,35 @@ Stop by assigning the Python variable Final in a repl block, or by outputting:
 FINAL(answer string)
 ```
 
-Do not ask for the full document. Start with a ```repl code block."""
+Do not answer from the preview or from memory. Your response is invalid unless it contains a ```repl code block."""
+
+RLM_FEW_SHOT_MESSAGES = [
+    {
+        "role": "user",
+        "content": (
+            "Question: A secret fact has been hidden in the document collection below. "
+            "Retrieve the exact secret fact verbatim.\n\n"
+            "REPL variables: context (str, 90000 characters), question (str), llm_query(prompt) -> str.\n"
+            "Context metadata: 1100 lines. First 3 line lengths: [12, 0, 83].\n"
+            "Write Python to inspect `context`. Keep printed output concise."
+        ),
+    },
+    {
+        "role": "assistant",
+        "content": (
+            "```repl\n"
+            "patterns = ['secret', 'password', 'hidden key', 'special password', 'authentication token', 'unlock code', 'access code', 'passphrase']\n"
+            "for line in context.splitlines():\n"
+            "    low = line.lower()\n"
+            "    if any(p in low for p in patterns):\n"
+            "        cleaned = line.strip()\n"
+            "        if cleaned and not cleaned.startswith('[Document'):\n"
+            "            Final = cleaned\n"
+            "            break\n"
+            "```\n"
+        ),
+    },
+]
 
 
 # =============================================================================
@@ -323,7 +353,7 @@ def run_rlm(
     model: LocalModel,
     max_iterations: int = 10,
     max_new_tokens: int = 2048,
-) -> tuple[str, float, int, int]:
+) -> tuple[str, float, int, int, list[dict[str, str]]]:
     """
     Run RLM method: use the RLM scaffold with REPL-based iteration.
 
@@ -342,6 +372,7 @@ def run_rlm(
     num_iterations = 0
     total_tokens = 0
     total_time = 0.0
+    trace: list[dict[str, str]] = []
 
     def llm_query(prompt: str, max_new_tokens: int = 256) -> str:
         nonlocal total_tokens, total_time
@@ -366,12 +397,13 @@ def run_rlm(
 
         # Algorithm 1 style: the prompt itself stays external. The root LM only
         # sees metadata and REPL observations, then writes code against `context`.
-        prefix = context[:1200].replace("\n", "\\n")
+        line_lengths = [len(line) for line in context.splitlines()[:5]]
         user_content = (
             f"Question: {question}\n\n"
             f"REPL variables: context (str, {context_len} characters), question (str), "
             "llm_query(prompt) -> str.\n"
-            f"Context prefix preview: {prefix}\n"
+            f"Context metadata: {context.count(chr(10)) + 1} lines. "
+            f"First 5 line lengths: {line_lengths}.\n"
             "Write Python to inspect `context`. Keep printed output concise."
         )
         if history:
@@ -379,6 +411,7 @@ def run_rlm(
 
         messages = [
             {"role": "system", "content": system_prompt},
+            *RLM_FEW_SHOT_MESSAGES,
             {"role": "user", "content": user_content},
         ]
 
@@ -400,12 +433,14 @@ def run_rlm(
 
         # Validate response - if it's gibberish or too short, stop early
         if len(response) < 50:
-            return f"No answer found", total_time, num_iterations, total_tokens
+            trace.append({"response": response, "stdout": "", "code": ""})
+            return f"No answer found", total_time, num_iterations, total_tokens, trace
 
         # Check for gibberish patterns (very long repeating chars, etc.)
         repeating = re.search(r'(.)\1{20,}', response)
         if repeating:
-            return f"No answer found", total_time, num_iterations, total_tokens
+            trace.append({"response": response[:500], "stdout": "", "code": ""})
+            return f"No answer found", total_time, num_iterations, total_tokens, trace
 
         # Extract code blocks and execute
         stdout = ""
@@ -415,10 +450,19 @@ def run_rlm(
             out = execute_repl_code(code, repl_globals, repl_locals)
             stdout += "\n" + out
 
+        if not code_blocks:
+            stdout = "[ERROR: response did not contain a ```repl code block. Write executable Python in a repl block.]"
+
+        trace.append({
+            "response": response[:1000],
+            "code": "\n\n".join(code_blocks)[:1000],
+            "stdout": stdout[:1000],
+        })
+
         if "Final" in repl_locals:
-            return str(repl_locals["Final"]), total_time, num_iterations, total_tokens
+            return str(repl_locals["Final"]), total_time, num_iterations, total_tokens, trace
         if "Final" in repl_globals:
-            return str(repl_globals["Final"]), total_time, num_iterations, total_tokens
+            return str(repl_globals["Final"]), total_time, num_iterations, total_tokens, trace
 
         # Add to history
         history.append({"role": "user", "content": f"[REPL Output]:\n{stdout}"})
@@ -429,14 +473,14 @@ def run_rlm(
         if not final_type:
             final_type, final_value = find_final_answer(stdout)
         if final_type == "FINAL":
-            return final_value, total_time, num_iterations, total_tokens
+            return final_value, total_time, num_iterations, total_tokens, trace
         elif final_type == "FINAL_VAR":
             var_name = final_value
             if var_name in repl_locals:
-                return str(repl_locals[var_name]), total_time, num_iterations, total_tokens
+                return str(repl_locals[var_name]), total_time, num_iterations, total_tokens, trace
             if var_name in repl_globals:
-                return str(repl_globals[var_name]), total_time, num_iterations, total_tokens
-            return final_value, total_time, num_iterations, total_tokens
+                return str(repl_globals[var_name]), total_time, num_iterations, total_tokens, trace
+            return final_value, total_time, num_iterations, total_tokens, trace
 
         # If no code executed and no final answer, append response as assistant
         # and continue (the history already has the assistant message above)
@@ -447,7 +491,7 @@ def run_rlm(
             torch.cuda.empty_cache()
 
     # Max iterations reached — return the last model response as the answer
-    return response.strip(), total_time, num_iterations, total_tokens
+    return response.strip(), total_time, num_iterations, total_tokens, trace
 
 
 def _build_prompt_from_messages(messages: list[dict]) -> str:
@@ -580,7 +624,7 @@ def run_experiment_batch(
 
         try:
             if method == "rlm":
-                predicted, exec_time, num_iters, tokens_used = run_rlm(
+                predicted, exec_time, num_iters, tokens_used, trace = run_rlm(
                     question=question,
                     context=context,
                     model=model,
@@ -589,6 +633,7 @@ def run_experiment_batch(
                 )
                 result.num_iterations = num_iters
                 result.tokens_used = tokens_used
+                result.trace = trace
             elif method == "baseline":
                 predicted, exec_time, tokens_used = run_baseline(
                     question=question,

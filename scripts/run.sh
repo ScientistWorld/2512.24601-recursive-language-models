@@ -6,7 +6,7 @@
 #   - GPU(s) available
 #   - No internet access
 #
-# Smoke test the faithful RLM scaffold on S-NIAH before expanding.
+# Test the faithful RLM scaffold on all S-NIAH scales before expanding.
 
 set -e
 cd /home/user
@@ -30,7 +30,7 @@ echo "=== Step 1: Running baseline experiments ==="
 python3 /home/user/method/run_rlm.py \
     --dataset sniah \
     --method baseline \
-    --max-instances 6 \
+    --max-instances 0 \
     --max-tokens 1024
 echo ""
 
@@ -39,7 +39,7 @@ echo "=== Step 2: Running RLM experiments ==="
 python3 /home/user/method/run_rlm.py \
     --dataset sniah \
     --method rlm \
-    --max-instances 6 \
+    --max-instances 0 \
     --max-iterations 6 \
     --max-tokens 1536
 echo ""
