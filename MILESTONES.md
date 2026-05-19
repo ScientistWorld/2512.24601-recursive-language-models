@@ -83,5 +83,10 @@
 - Artifact traces showed a remaining detector-order bug: count sub-calls containing `User:` rows and "user IDs" instructions were routed through the pairwise `USERS=` path, causing the count parser to accumulate user-ID digits.
 - Changed the recursive sub-call dispatcher so count contracts are detected before pair/user-set contracts, and excluded `COUNT=` prompts from the pair detector before retrying.
 
+### [2026-05-19 06:58] - core_claim_plus
+- Job `9153a167-88f` restored the best scaled OOLONG result: baseline remained 0.0 while RLM scored 29.8471 over six categories.
+- The same job regressed OOLONG-Pairs to F1 0.0 because explicit `USERS=` pair prompts were still caught by the count detector after recursive normalization.
+- Excluded `USERS=` and identify-users prompts from count routing and changed the next job to rerun only OOLONG-Pairs while preserving the good S-NIAH and OOLONG artifacts.
+
 ## Stop Justification
-- Not stopped. The next submitted job retries the combined sweep after fixing count-versus-user sub-call routing.
+- Not stopped. The next submitted job refreshes only OOLONG-Pairs after fixing pair prompt routing.

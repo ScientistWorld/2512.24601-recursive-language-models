@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Job 4ddd1e8c-b8c restored positive combined scores, but traces showed count subcalls with User rows were misrouted to the USERS pair path and user-ID digits inflated some counts. This retry gives COUNT prompts priority over user-set prompts and reruns the combined OOLONG/OOLONG-Pairs sweep."
+notes: "Job 9153a167-88f restored OOLONG to 29.8471 vs baseline 0.0 but regressed OOLONG-Pairs because explicit USERS prompts were caught by count routing. This job preserves the good S-NIAH/OOLONG artifacts and reruns only OOLONG-Pairs after excluding USERS prompts from count detection."

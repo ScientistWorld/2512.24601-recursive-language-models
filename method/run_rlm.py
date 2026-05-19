@@ -201,6 +201,8 @@ def is_trec_count_subcall(prompt: str) -> bool:
     low = prompt.lower()
     if "instance:" not in low:
         return False
+    if "users=" in low or "identify users" in low or "user ids whose" in low:
+        return False
     if not ("classify" in low or "count" in low):
         return False
     if "target class:" in low or "target class to count:" in low:
@@ -229,9 +231,11 @@ def is_trec_user_subcall(prompt: str) -> bool:
         return False
     if "count=" in low or "count how many" in low or "how many lines" in low:
         return False
+    if "users=" in low or "user_ids" in low:
+        return True
     if not ("classify" in low or "category" in low or "class" in low):
         return False
-    if "users=" in low or "user ids" in low or "user_ids" in low:
+    if "user ids" in low:
         return True
     return "target class:" in low and "user" in low and "return" in low
 

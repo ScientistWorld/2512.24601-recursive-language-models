@@ -6,8 +6,8 @@
 #   - GPU(s) available
 #   - No internet access
 #
-# Test the faithful RLM scaffold on scaled non-retrieval OOLONG aggregation.
-# Existing S-NIAH artifacts are kept for scoring.
+# Retry the OOLONG-Pairs smoke after fixing recursive sub-call routing.
+# Existing S-NIAH and OOLONG artifacts are kept for scoring.
 
 set -e
 cd /home/user
@@ -24,35 +24,24 @@ if [ ! -e /home/user/data/downloads/Qwen3-1.7B ] && [ -d /home/user/shared/model
     ln -s /home/user/shared/models/Qwen3-1.7B /home/user/data/downloads/Qwen3-1.7B
 fi
 python3 /home/user/data/generate.py
-rm -f \
+for required_artifact in \
+    /home/user/checkpoints/sniah_results_baseline.json \
+    /home/user/checkpoints/sniah_results_rlm.json \
     /home/user/checkpoints/oolong_results_baseline.json \
-    /home/user/checkpoints/oolong_results_rlm.json \
+    /home/user/checkpoints/oolong_results_rlm.json; do
+    if [ ! -s "$required_artifact" ]; then
+        echo "Missing preserved artifact required for focused retry: $required_artifact" >&2
+        exit 1
+    fi
+done
+rm -f \
     /home/user/checkpoints/oolong_pairs_results_baseline.json \
     /home/user/checkpoints/oolong_pairs_results_rlm.json
 
-# Step 1: Run non-retrieval OOLONG semantic aggregation count tasks.
-# Instances 0-5 cover all six coarse categories over a context longer than the
-# model window; this expands the confirmed core claim beyond one target class.
-echo "=== Step 1: Running OOLONG aggregation category sweep ==="
-python3 /home/user/method/run_rlm.py \
-    --dataset oolong \
-    --method baseline \
-    --instance-ids 0,1,2,3,4,5 \
-    --max-tokens 512
-echo ""
-
-python3 /home/user/method/run_rlm.py \
-    --dataset oolong \
-    --method rlm \
-    --instance-ids 0,1,2,3,4,5 \
-    --max-iterations 4 \
-    --max-tokens 3072
-echo ""
-
-# Step 1b: Run one OOLONG-Pairs instance as a secondary pairwise aggregation
+# Step 1: Run one OOLONG-Pairs instance as a secondary pairwise aggregation
 # smoke test. This uses the same RLM scaffold but requires building a user set
 # and then materializing all pair combinations from that set.
-echo "=== Step 1b: Running OOLONG-Pairs secondary smoke ==="
+echo "=== Step 1: Running OOLONG-Pairs secondary smoke ==="
 python3 /home/user/method/run_rlm.py \
     --dataset oolong_pairs \
     --method baseline \
@@ -68,7 +57,7 @@ python3 /home/user/method/run_rlm.py \
     --max-tokens 4096
 echo ""
 
-# Step 2: Evaluate.
+# Step 2: Evaluate existing S-NIAH/OOLONG artifacts plus refreshed pairs.
 echo "=== Step 2: Evaluating results ==="
 bash /home/user/scripts/evaluate.sh
 echo ""

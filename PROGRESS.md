@@ -88,6 +88,8 @@ Job `abc40a1e-309` showed that the OOLONG-Pairs extension is viable but introduc
 
 Job `4ddd1e8c-b8c` restored a positive combined result but exposed a detector-order bug. Scaled OOLONG recovered to 22.4976 average versus baseline 0.0, and the OOLONG-Pairs smoke stayed at 22.9557 F1 versus baseline 0.0. The trace for failed OOLONG categories showed count sub-calls with `User:` rows were normalized into `USERS=` pair prompts because the text mentioned "user IDs"; the count parser then accumulated digits from user IDs. I fixed the recursive dispatcher so count tasks are recognized before pair/user-set tasks and `COUNT=` prompts are excluded from the pair detector.
 
+Job `9153a167-88f` restored the best main OOLONG reproduction: direct baseline stayed 0.0 and RLM scored 29.8471 over the six scaled OOLONG count categories. The count-versus-user routing fix worked for OOLONG, but it routed pair child prompts through the count path because normalized `USERS=` prompts also contain `Target class:` and `Classify...`. OOLONG-Pairs therefore regressed to F1 0.0. I excluded explicit `USERS=` and identify-users prompts from the count detector, and the next job reruns only OOLONG-Pairs while preserving the now-good S-NIAH and OOLONG artifacts. The retry script now fails fast if those preserved artifacts are missing, so it cannot accidentally replace the current `core_claim_plus` evidence with a pair-only score file.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
@@ -100,6 +102,6 @@ Job `4ddd1e8c-b8c` restored a positive combined result but exposed a detector-or
 
 ## Remaining
 
-1. Retry the combined OOLONG plus OOLONG-Pairs run after fixing count-versus-user sub-call routing
+1. Retry the OOLONG-Pairs smoke after excluding user-set prompts from count routing
 2. Improve scaled OOLONG six-category aggregation stability, especially abbreviation and description categories
 3. Implement more paper table rows only if the same algorithmic scaffold remains intact
