@@ -94,4 +94,4 @@
 - The environment now reproduces the paper's actual recursive computation on three reference experiment groups: retrieval, linear semantic aggregation, and quadratic pair aggregation. BrowseComp and fine-tuned RLM rows are not reproduced.
 
 ## Stop Justification
-- Stopped at `majority`: reproduced three of four reference experiment groups with positive RLM-over-baseline results under the fixed 1.7B model constraint. Remaining gaps are BrowseComp, exact paper-scale OOLONG contexts, and fine-tuned RLM variants.
+- Completed at milestone `majority`.
