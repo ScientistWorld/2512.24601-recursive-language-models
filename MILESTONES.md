@@ -103,5 +103,10 @@
 - Added paper-style `rlm_query` / `rlm_query_batched` REPL handles while keeping the paper's evaluated max-depth-one child-call setting.
 - Aligned `scripts/baseline.sh` and `scripts/method.sh` with the scored local slices used in `scores.json`.
 
+### [2026-05-19 10:19] - core_claim_plus
+- Final verification confirmed `core_claim_plus` as the accurate milestone.
+- Validated that method-agnostic docs, evaluation code, train/test artifacts, and download paths are suitable for a scaled local gym.
+- Documented that local reproduced method rows in `reference.json` are validator placeholders, while measured local results live in `scores.json`.
+
 ## Stop Justification
 - Completed at milestone `core_claim_plus`; higher milestones require BrowseComp+, CodeQA, no-subcall ablations, larger-scale settings, or fine-tuned RLM reproduction.

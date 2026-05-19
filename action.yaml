@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Core RLM claim reproduced on multiple scaled local settings with same-model baselines; higher paper coverage remains for BrowseComp, CodeQA, ablations, and fine-tuning."
+notes: "Final verification passed for a scaled local RLM gym at core_claim_plus; majority is not claimed because several full-paper rows and ablations remain unreproduced."
