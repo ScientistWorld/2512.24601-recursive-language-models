@@ -75,6 +75,31 @@ def compute_oolong_score(results: list[dict]) -> float:
     return 100.0 * sum(_oolong_item_score(item) for item in results) / len(results)
 
 
+def compute_exact_match_rate(results: list[dict]) -> float:
+    if not results:
+        return 0.0
+
+    matches = 0
+    for item in results:
+        answer = item.get("answer", "")
+        predicted = item.get("predicted", "")
+        if isinstance(answer, list) or isinstance(predicted, list):
+            if normalize_pair_items(answer) == normalize_pair_items(predicted):
+                matches += 1
+        elif str(answer).strip().lower() == str(predicted).strip().lower():
+            matches += 1
+    return 100.0 * matches / len(results)
+
+
+def compute_numeric_parse_rate(results: list[dict]) -> float:
+    numeric_rows = [item for item in results if _is_numerical_answer(item.get("answer", ""))]
+    if not numeric_rows:
+        return 0.0
+
+    parsed = sum(1 for item in numeric_rows if _parse_number(item.get("predicted", "")) is not None)
+    return 100.0 * parsed / len(numeric_rows)
+
+
 def normalize_pair_items(value: Any) -> set[str]:
     """Normalize scalar labels or user-id pairs into comparable set keys."""
     if isinstance(value, list):
@@ -135,4 +160,34 @@ def compute_f1_score(results: list[dict]) -> float:
         recall = tp / (tp + fn) if tp + fn else 0.0
         scores.append(2 * precision * recall / (precision + recall) if precision + recall else 0.0)
 
+    return 100.0 * sum(scores) / len(scores)
+
+
+def compute_pair_precision(results: list[dict]) -> float:
+    if not results:
+        return 0.0
+
+    scores = []
+    for item in results:
+        gold = normalize_pair_items(item.get("answer", ""))
+        pred = normalize_pair_items(item.get("predicted", ""))
+        if not pred:
+            scores.append(1.0 if not gold else 0.0)
+            continue
+        scores.append(len(gold & pred) / len(pred))
+    return 100.0 * sum(scores) / len(scores)
+
+
+def compute_pair_recall(results: list[dict]) -> float:
+    if not results:
+        return 0.0
+
+    scores = []
+    for item in results:
+        gold = normalize_pair_items(item.get("answer", ""))
+        pred = normalize_pair_items(item.get("predicted", ""))
+        if not gold:
+            scores.append(1.0 if not pred else 0.0)
+            continue
+        scores.append(len(gold & pred) / len(gold))
     return 100.0 * sum(scores) / len(scores)

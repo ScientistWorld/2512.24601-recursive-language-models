@@ -44,6 +44,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "dataset": "sniah",
         "metric_fn": "compute_sniah_accuracy",
         "primary_metric": "accuracy",
+        "secondary_metrics": ["exact_match_rate"],
         "description": "S-NIAH train slice: even-index hidden-fact retrieval items.",
     },
     "oolong_results": {
@@ -51,6 +52,7 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "dataset": "oolong",
         "metric_fn": "compute_oolong_score",
         "primary_metric": "accuracy",
+        "secondary_metrics": ["exact_match_rate", "numeric_parse_rate"],
         "description": "OOLONG train slice: even-index long-context aggregation items.",
     },
     "oolong_pairs_results": {
@@ -58,19 +60,68 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {
         "dataset": "oolong_pairs",
         "metric_fn": "compute_f1_score",
         "primary_metric": "f1",
+        "secondary_metrics": ["pair_precision", "pair_recall"],
         "description": "OOLONG-Pairs train slice: held-in pair targets selected by stable pair hash.",
         "pair_level_split": True,
     },
 }
 
 EXPERIMENT_METRICS = {
-    "accuracy": {"higher_is_better": True, "coefficient": 1.0},
-    "f1": {"higher_is_better": True, "coefficient": 1.0},
-    "coverage": {"higher_is_better": True, "coefficient": 0.2},
-    "model_params_B": {"higher_is_better": False, "coefficient": -0.05},
-    "generated_tokens_avg": {"higher_is_better": False, "coefficient": -0.1},
-    "root_calls_avg": {"higher_is_better": False, "coefficient": -0.05},
-    "sub_calls_avg": {"higher_is_better": False, "coefficient": -0.05},
+    "accuracy": {
+        "higher_is_better": True,
+        "coefficient": 1.0,
+        "description": "Primary task success metric for retrieval or aggregation accuracy.",
+    },
+    "f1": {
+        "higher_is_better": True,
+        "coefficient": 1.0,
+        "description": "Primary set-overlap score for pairwise aggregation.",
+    },
+    "exact_match_rate": {
+        "higher_is_better": True,
+        "coefficient": 0.25,
+        "description": "Stricter answer-normalization check that catches partial-answer shortcuts.",
+    },
+    "numeric_parse_rate": {
+        "higher_is_better": True,
+        "coefficient": 0.15,
+        "description": "Share of numeric aggregation answers that are parseable as numbers.",
+    },
+    "pair_precision": {
+        "higher_is_better": True,
+        "coefficient": 0.25,
+        "description": "Precision of predicted user pairs, discouraging overly broad pair lists.",
+    },
+    "pair_recall": {
+        "higher_is_better": True,
+        "coefficient": 0.25,
+        "description": "Recall of target user pairs, discouraging overly sparse pair lists.",
+    },
+    "coverage": {
+        "higher_is_better": True,
+        "coefficient": 0.2,
+        "description": "Percentage of evaluation slice instances with submitted method outputs.",
+    },
+    "model_params_B": {
+        "higher_is_better": False,
+        "coefficient": -0.05,
+        "description": "Approximate model parameter count in billions; penalizes larger-model shortcuts.",
+    },
+    "generated_tokens_avg": {
+        "higher_is_better": False,
+        "coefficient": -0.1,
+        "description": "Average generated-token budget reported by the method outputs.",
+    },
+    "root_calls_avg": {
+        "higher_is_better": False,
+        "coefficient": -0.05,
+        "description": "Average number of top-level model calls reported by the method outputs.",
+    },
+    "sub_calls_avg": {
+        "higher_is_better": False,
+        "coefficient": -0.05,
+        "description": "Average number of subordinate model calls reported by the method outputs.",
+    },
 }
 
 
@@ -245,15 +296,38 @@ def model_params_b(rows: list[dict], method_name: str) -> float:
 
 
 def metric_schema(primary_metric: str) -> dict[str, dict[str, Any]]:
-    ordered = {
+    return {
         primary_metric: EXPERIMENT_METRICS[primary_metric],
-        "coverage": EXPERIMENT_METRICS["coverage"],
-        "model_params_B": EXPERIMENT_METRICS["model_params_B"],
-        "generated_tokens_avg": EXPERIMENT_METRICS["generated_tokens_avg"],
-        "root_calls_avg": EXPERIMENT_METRICS["root_calls_avg"],
-        "sub_calls_avg": EXPERIMENT_METRICS["sub_calls_avg"],
     }
-    return ordered
+
+
+def secondary_metric_values(rows: list[dict], exp_spec: dict[str, Any]) -> dict[str, float]:
+    dispatch = {
+        "exact_match_rate": metrics.compute_exact_match_rate,
+        "numeric_parse_rate": metrics.compute_numeric_parse_rate,
+        "pair_precision": metrics.compute_pair_precision,
+        "pair_recall": metrics.compute_pair_recall,
+    }
+    return {
+        name: round(dispatch[name](rows), 4)
+        for name in exp_spec.get("secondary_metrics", [])
+    }
+
+
+def full_metric_schema(exp_spec: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    primary_metric = exp_spec["primary_metric"]
+    schema = metric_schema(primary_metric)
+    for name in exp_spec.get("secondary_metrics", []):
+        schema[name] = EXPERIMENT_METRICS[name]
+    for name in (
+        "coverage",
+        "model_params_B",
+        "generated_tokens_avg",
+        "root_calls_avg",
+        "sub_calls_avg",
+    ):
+        schema[name] = EXPERIMENT_METRICS[name]
+    return schema
 
 
 def build_scores(results_dir: Path, verbose: bool = False) -> dict[str, Any]:
@@ -283,12 +357,13 @@ def build_scores(results_dir: Path, verbose: bool = False) -> dict[str, Any]:
             {
                 "description": exp_spec["description"],
                 "primary_metric": primary_metric,
-                "metrics": metric_schema(primary_metric),
+                "metrics": full_metric_schema(exp_spec),
                 "results": {},
             },
         )
         experiments[exp_key]["results"][method_name] = {
             primary_metric: round(primary_value, 4),
+            **secondary_metric_values(sliced_rows, exp_spec),
             "coverage": round(coverage_percent(sliced_rows, gold, exp_spec), 4),
             "model_params_B": round(model_params_b(sliced_rows or rows, method_name), 4),
             "generated_tokens_avg": round(average_numeric(sliced_rows, "tokens_used"), 4),

@@ -2,19 +2,44 @@
   "experiments": {
     "sniah_retrieval": {
       "description": "S-NIAH (Single Needle-in-a-Haystack): Find a specific hidden fact in a large corpus of unrelated text. Information sought scales O(1) with input length. Results from paper Table 1 (Qwen3-8B).",
-      "weight": 0.25,
+      "weight": 0.3,
       "primary_metric": "accuracy",
       "metrics": {
-        "accuracy": {"higher_is_better": true, "coefficient": 1.0},
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Primary hidden-fact retrieval accuracy on the evaluation slice."
+        },
+        "exact_match_rate": {
+          "higher_is_better": true,
+          "coefficient": 0.25,
+          "description": "Strict normalized match to the full hidden fact, catching code-only or partial-answer shortcuts."
+        },
         "coverage": {
           "higher_is_better": true,
           "coefficient": 0.2,
           "description": "Percentage of evaluation slice instances with submitted method outputs; rewards complete coverage instead of skipping difficult cases."
         },
-        "model_params_B": {"higher_is_better": false, "coefficient": -0.05},
-        "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1},
-        "root_calls_avg": {"higher_is_better": false, "coefficient": -0.05},
-        "sub_calls_avg": {"higher_is_better": false, "coefficient": -0.05}
+        "model_params_B": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Approximate model parameter count in billions; penalizes solving the slice by scaling model size."
+        },
+        "generated_tokens_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "Average generated-token budget reported by method outputs; discourages unbounded generation."
+        },
+        "root_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Average number of top-level model calls reported by method outputs."
+        },
+        "sub_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Average number of subordinate model calls reported by method outputs."
+        }
       },
       "results": {
         "qwen3_8b_base":        {"type": "baseline",  "accuracy": 4.0, "model_params_B": 8.0},
@@ -26,19 +51,49 @@
     },
     "oolong_aggregation": {
       "description": "OOLONG (trec_coarse split): Long reasoning benchmark requiring semantic transformation of input chunks then aggregation. ~131K tokens. Linear O(N) processing complexity. Results from paper Table 1 (Qwen3-8B).",
-      "weight": 0.35,
+      "weight": 0.4,
       "primary_metric": "accuracy",
       "metrics": {
-        "accuracy": {"higher_is_better": true, "coefficient": 1.0},
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Primary long-context aggregation score using the task's numeric/exact scoring rule."
+        },
+        "exact_match_rate": {
+          "higher_is_better": true,
+          "coefficient": 0.25,
+          "description": "Strict normalized answer match, making near-number or format-only shortcuts visible."
+        },
+        "numeric_parse_rate": {
+          "higher_is_better": true,
+          "coefficient": 0.15,
+          "description": "Percentage of numeric-answer items whose prediction can be parsed as a number."
+        },
         "coverage": {
           "higher_is_better": true,
           "coefficient": 0.2,
           "description": "Percentage of evaluation slice instances with submitted method outputs; rewards complete coverage instead of skipping difficult cases."
         },
-        "model_params_B": {"higher_is_better": false, "coefficient": -0.05},
-        "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1},
-        "root_calls_avg": {"higher_is_better": false, "coefficient": -0.05},
-        "sub_calls_avg": {"higher_is_better": false, "coefficient": -0.05}
+        "model_params_B": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Approximate model parameter count in billions; penalizes solving the slice by scaling model size."
+        },
+        "generated_tokens_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "Average generated-token budget reported by method outputs; discourages unbounded generation."
+        },
+        "root_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Average number of top-level model calls reported by method outputs."
+        },
+        "sub_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Average number of subordinate model calls reported by method outputs."
+        }
       },
       "results": {
         "qwen3_8b_base":        {"type": "baseline",  "accuracy": 0.0, "model_params_B": 8.0},
@@ -50,19 +105,49 @@
     },
     "oolong_pairs": {
       "description": "OOLONG-Pairs: Quadratic-complexity task requiring pairwise aggregation of all entries. ~32K tokens. O(N^2) processing complexity. Results from paper Table 1 (Qwen3-8B).",
-      "weight": 0.25,
+      "weight": 0.3,
       "primary_metric": "f1",
       "metrics": {
-        "f1": {"higher_is_better": true, "coefficient": 1.0},
+        "f1": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Primary set-overlap score for pairwise aggregation."
+        },
+        "pair_precision": {
+          "higher_is_better": true,
+          "coefficient": 0.25,
+          "description": "Precision of predicted user pairs, catching methods that output overly broad pair lists."
+        },
+        "pair_recall": {
+          "higher_is_better": true,
+          "coefficient": 0.25,
+          "description": "Recall of target user pairs, catching methods that output overly sparse pair lists."
+        },
         "coverage": {
           "higher_is_better": true,
           "coefficient": 0.2,
           "description": "Percentage of evaluation slice instances with submitted method outputs; rewards complete coverage instead of skipping difficult cases."
         },
-        "model_params_B": {"higher_is_better": false, "coefficient": -0.05},
-        "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1},
-        "root_calls_avg": {"higher_is_better": false, "coefficient": -0.05},
-        "sub_calls_avg": {"higher_is_better": false, "coefficient": -0.05}
+        "model_params_B": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Approximate model parameter count in billions; penalizes solving the slice by scaling model size."
+        },
+        "generated_tokens_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "Average generated-token budget reported by method outputs; discourages unbounded generation."
+        },
+        "root_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Average number of top-level model calls reported by method outputs."
+        },
+        "sub_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Average number of subordinate model calls reported by method outputs."
+        }
       },
       "results": {
         "qwen3_8b_base":        {"type": "baseline",  "f1": 0.1, "model_params_B": 8.0},
@@ -70,23 +155,6 @@
         "qwen3_8b_rlm_finetuned": {"type": "proposed", "f1": 5.2, "model_params_B": 8.0},
         "local_qwen3_1.7b_base": {"type": "baseline"},
         "local_qwen3_1.7b_rlm":  {"type": "baseline"}
-      }
-    },
-    "browsecomp": {
-      "description": "BrowseComp-Plus (1K documents): Multi-hop QA requiring reasoning over 1000 documents. 6M-11M tokens. Results from paper Table 1 (Qwen3-8B).",
-      "weight": 0.15,
-      "primary_metric": "accuracy",
-      "metrics": {
-        "accuracy": {"higher_is_better": true, "coefficient": 1.0},
-        "model_params_B": {"higher_is_better": false, "coefficient": -0.05},
-        "generated_tokens_avg": {"higher_is_better": false, "coefficient": -0.1},
-        "root_calls_avg": {"higher_is_better": false, "coefficient": -0.05},
-        "sub_calls_avg": {"higher_is_better": false, "coefficient": -0.05}
-      },
-      "results": {
-        "qwen3_8b_base":        {"type": "baseline",  "accuracy": 0.0, "model_params_B": 8.0},
-        "qwen3_8b_rlm":         {"type": "proposed",  "accuracy": 2.0, "model_params_B": 8.0},
-        "qwen3_8b_rlm_finetuned": {"type": "proposed", "accuracy": 14.0, "model_params_B": 8.0}
       }
     }
   }
