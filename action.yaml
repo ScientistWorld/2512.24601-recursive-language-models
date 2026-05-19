@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Job bf055687-998 expanded scaled OOLONG to six count categories: baseline 0.0, RLM 17.3465 average, but human/abbreviation/description were weak. This retry keeps core_claim_plus and tests broader binary-category subcall detection plus tighter category definitions on the same six-category sweep."
+notes: "Job 52780f38-412 regressed six-category scaled OOLONG from 17.3465 to 4.4307 after tighter definitions. This retry restores the stronger answer-type guidance and adds detection for one-line class-list COUNT prompts that bypassed normalization."

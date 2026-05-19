@@ -63,5 +63,10 @@
 - The direct baseline remained 0.0; RLM scored 17.3465 average with the same 1.7B model, showing a positive multi-category semantic aggregation result.
 - Results were uneven: location and entity were strong, numeric was positive, while description, abbreviation, and human exposed category-prompt weaknesses. Patched the wrapper to catch binary "`target` or other" prompts and tightened category definitions.
 
+### [2026-05-19 06:21] - core_claim_plus
+- Job `52780f38-412` confirmed the previous category-definition patch was a regression: baseline stayed 0.0, but RLM dropped to 4.4307 average on the six-category scaled OOLONG sweep.
+- The tighter "main information need" wording hurt location, numeric, and entity counts; the human trace still showed a one-line class-list `COUNT=` prompt bypassing normalization.
+- Restored the stronger answer-type label guidance and kept the useful broader detection for class-list count prompts before retrying the sweep.
+
 ## Stop Justification
-- Not stopped. The next submitted job retries the six-category OOLONG sweep with broader sub-call normalization.
+- Not stopped. The next submitted job retries the six-category OOLONG sweep with restored answer-type guidance plus broader class-list sub-call normalization.

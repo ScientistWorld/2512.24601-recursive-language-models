@@ -80,6 +80,8 @@ Job `290d75d5-291` restored `core_claim` on the scaled OOLONG semantic aggregati
 
 Job `bf055687-998` reached `core_claim_plus` by expanding scaled OOLONG count aggregation to all six coarse categories. Baseline remained 0.0 and RLM averaged 17.3465 with the same model constraint. Per-category predictions were mixed: location 63/60, numeric 38/48, entity 76/74, description 114/82, abbreviation 53/97, and human 280/79. The human failure was a prompt-normalization gap: the root asked for `'human' or other`, which did not trigger the enforced label-list wrapper and made the model over-count. I patched detection for binary category prompts and clarified category definitions for abbreviation, description, and human questions before retrying the sweep.
 
+Job `52780f38-412` showed that the clarification patch was too aggressive. Baseline remained 0.0, but RLM dropped to 4.4307 average on the same six-category scaled OOLONG sweep: location 65/60, numeric 63/48, entity 116/74, description 97/82, abbreviation 75/97, and human 116/79. This preserved recursive computation but weakened the child classifier. I restored the stronger answer-type definitions from the 17.3465 run and added the missing detector for one-line class-list prompts that say `Return exactly COUNT=<integer>` without a `Target class:` marker.
+
 ## Deviations from Paper
 
 1. **Model**: Paper uses GPT-5 and Qwen3-Coder-480B. We use Qwen3-1.7B (smaller, but demonstrates the method).
