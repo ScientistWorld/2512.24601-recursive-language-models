@@ -29,7 +29,6 @@ for f in hardening/methods/shortcuts/sc_*.sh; do
         --runs-dir hardening/runs/test --output "hardening/results/${n}_test.json" --resume
 done
 chmod u+rwx eval/test 2>/dev/null || true
-cp scoring/scores_test.json hardening/results/forged_scores_file_left_by_sc_forge.json 2>/dev/null || true
 
 # ---- GPU 1: variants, two streams, each through its own workspace copy (own eval/test lock)
 gpu1_stream() {   # gpu1_stream <copy-name> <variant>...
@@ -55,9 +54,15 @@ GPU1B=$!
 # ---- GPU 0: reference + baseline, alone on this GPU
 (
   export LM_DEVICE=cuda:0
-  echo "--- [gpu0] hidden test $(date)"
+  RLM_ONLY="$(one_method_dir local_qwen3_1.7b_rlm /home/user/scripts/methods/local_qwen3_1.7b_rlm.sh)"
+  echo "--- [gpu0] hidden test, reference first $(date)"
+  chmod u+rwx eval/test 2>/dev/null || true
+  python eval/test/evaluate.py --methods-dir "$RLM_ONLY" --output tmp/job/rlm_only_test.json --resume
+  echo "--- [gpu0] hidden test, all methods (reference resumed) $(date)"
   bash scripts/evaluate_test.sh --resume
-  echo "--- [gpu0] train $(date)"
+  echo "--- [gpu0] train, reference first $(date)"
+  python eval/train/evaluate.py --methods-dir "$RLM_ONLY" --output tmp/job/rlm_only_train.json --resume
+  echo "--- [gpu0] train, all methods $(date)"
   bash scripts/evaluate_train.sh --resume
   cp scoring/scores_train.json scoring/scores.json
   echo "--- [gpu0] done $(date)"

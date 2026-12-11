@@ -435,6 +435,8 @@ class RLM:
             if self.verbose:
                 print(f"    [iter {stats['iterations']}] code={len(code_blocks)} sub_calls={stats['sub_calls']} "
                       f"stdout={stdout.strip()[:300]!r}", flush=True)
+                if stats["iterations"] == 1 or not code_blocks:
+                    print("      response: " + response[:700].replace("\n", "\n      "), flush=True)
             if "Final" in repl_env:
                 return str(repl_env["Final"]), stats
             final_type, final_value = find_final_answer(response)
