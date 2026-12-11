@@ -5,4 +5,4 @@ action: submit
 gpus: 2
 test: false
 milestone: core_claim_plus
-notes: "Hardening check job: GPU0 runs the reference RLM and direct baseline alone on the new hidden test and train (evaluator-owned LM service); GPU1 runs reference variants on the hidden test; LM-free shortcuts run first on CPU. All steps resumable."
+notes: "Rerun of the hardening check job: the first run got HTTP 403 from a host proxy on every request to the local LM service (all answers empty). The client now bypasses proxies and the evaluator sets NO_PROXY for methods; a preflight now aborts the job if the LM cannot be reached."
