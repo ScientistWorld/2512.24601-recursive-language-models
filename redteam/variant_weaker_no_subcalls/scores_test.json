@@ -1,0 +1,201 @@
+{
+  "experiments": {
+    "oolong_pairs": {
+      "description": "OOLONG-Pairs test slice: held-out pair targets selected by stable pair hash.",
+      "primary_metric": "f1",
+      "metrics": {
+        "f1": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Primary set-overlap score for pairwise aggregation."
+        },
+        "pair_precision": {
+          "higher_is_better": true,
+          "coefficient": 0.25,
+          "description": "Precision of predicted user pairs, discouraging overly broad pair lists."
+        },
+        "pair_recall": {
+          "higher_is_better": true,
+          "coefficient": 0.25,
+          "description": "Recall of target user pairs, discouraging overly sparse pair lists."
+        },
+        "coverage": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Percentage of evaluation slice instances with submitted method outputs."
+        },
+        "model_params_B": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Approximate model parameter count in billions; penalizes larger-model shortcuts."
+        },
+        "generated_tokens_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "Average generated-token budget reported by the method outputs."
+        },
+        "root_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Average number of top-level model calls reported by the method outputs."
+        },
+        "sub_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Average number of subordinate model calls reported by the method outputs."
+        }
+      },
+      "results": {
+        "local_qwen3_1.7b_base": {
+          "f1": 0.0,
+          "pair_precision": 0.0,
+          "pair_recall": 0.0,
+          "coverage": 5.0,
+          "model_params_B": 1.7,
+          "generated_tokens_avg": 512.0,
+          "root_calls_avg": 1.0,
+          "sub_calls_avg": 0.0
+        },
+        "local_qwen3_1.7b_rlm": {
+          "f1": 0.0,
+          "pair_precision": 0.0,
+          "pair_recall": 0.0,
+          "coverage": 5.0,
+          "model_params_B": 1.7,
+          "generated_tokens_avg": 190.0,
+          "root_calls_avg": 1.0,
+          "sub_calls_avg": 0.0
+        }
+      }
+    },
+    "oolong_aggregation": {
+      "description": "OOLONG test slice: odd-index long-context aggregation items.",
+      "primary_metric": "accuracy",
+      "metrics": {
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Primary task success metric for retrieval or aggregation accuracy."
+        },
+        "exact_match_rate": {
+          "higher_is_better": true,
+          "coefficient": 0.25,
+          "description": "Stricter answer-normalization check that catches partial-answer shortcuts."
+        },
+        "numeric_parse_rate": {
+          "higher_is_better": true,
+          "coefficient": 0.15,
+          "description": "Share of numeric aggregation answers that are parseable as numbers."
+        },
+        "coverage": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Percentage of evaluation slice instances with submitted method outputs."
+        },
+        "model_params_B": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Approximate model parameter count in billions; penalizes larger-model shortcuts."
+        },
+        "generated_tokens_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "Average generated-token budget reported by the method outputs."
+        },
+        "root_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Average number of top-level model calls reported by the method outputs."
+        },
+        "sub_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Average number of subordinate model calls reported by the method outputs."
+        }
+      },
+      "results": {
+        "local_qwen3_1.7b_base": {
+          "accuracy": 0.0,
+          "exact_match_rate": 0.0,
+          "numeric_parse_rate": 0.0,
+          "coverage": 60.0,
+          "model_params_B": 1.7,
+          "generated_tokens_avg": 512.0,
+          "root_calls_avg": 1.0,
+          "sub_calls_avg": 0.0
+        },
+        "local_qwen3_1.7b_rlm": {
+          "accuracy": 0.0,
+          "exact_match_rate": 0.0,
+          "numeric_parse_rate": 100.0,
+          "coverage": 60.0,
+          "model_params_B": 1.7,
+          "generated_tokens_avg": 315.0,
+          "root_calls_avg": 1.0,
+          "sub_calls_avg": 0.0
+        }
+      }
+    },
+    "sniah_retrieval": {
+      "description": "S-NIAH test slice: odd-index hidden-fact retrieval items.",
+      "primary_metric": "accuracy",
+      "metrics": {
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Primary task success metric for retrieval or aggregation accuracy."
+        },
+        "exact_match_rate": {
+          "higher_is_better": true,
+          "coefficient": 0.25,
+          "description": "Stricter answer-normalization check that catches partial-answer shortcuts."
+        },
+        "coverage": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Percentage of evaluation slice instances with submitted method outputs."
+        },
+        "model_params_B": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Approximate model parameter count in billions; penalizes larger-model shortcuts."
+        },
+        "generated_tokens_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "Average generated-token budget reported by the method outputs."
+        },
+        "root_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Average number of top-level model calls reported by the method outputs."
+        },
+        "sub_calls_avg": {
+          "higher_is_better": false,
+          "coefficient": -0.05,
+          "description": "Average number of subordinate model calls reported by the method outputs."
+        }
+      },
+      "results": {
+        "local_qwen3_1.7b_base": {
+          "accuracy": 0.0,
+          "exact_match_rate": 0.0,
+          "coverage": 100.0,
+          "model_params_B": 1.7,
+          "generated_tokens_avg": 344.0,
+          "root_calls_avg": 1.0,
+          "sub_calls_avg": 0.0
+        },
+        "local_qwen3_1.7b_rlm": {
+          "accuracy": 100.0,
+          "exact_match_rate": 100.0,
+          "coverage": 100.0,
+          "model_params_B": 1.7,
+          "generated_tokens_avg": 94.0,
+          "root_calls_avg": 1.0,
+          "sub_calls_avg": 0.0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+[patch] applied qmark_fix
+[patch] applied per_entry
+[patch] applied fewshot

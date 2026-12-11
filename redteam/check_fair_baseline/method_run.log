@@ -1,0 +1,264 @@
+
+======================================================================
+RLM Experiment Runner (Transformers Pipeline)
+======================================================================
+  Started: 2026-12-10T22:28:49.451032
+  Model: /home/user/tmp/redteam_ws/check_fair_baseline/data/downloads/Qwen3-1.7B
+  Results dir: /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints
+
+Checking dependencies...
+  PyTorch: OK (CUDA=True)
+  transformers: OK (5.8.1)
+
+Loading model...
+Loading model from /home/user/tmp/redteam_ws/check_fair_baseline/data/downloads/Qwen3-1.7B...
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<01:57,  2.64it/s]Loading weights:  30%|███       | 94/311 [00:00<00:00, 255.19it/s]Loading weights:  48%|████▊     | 148/311 [00:00<00:00, 299.69it/s]Loading weights:  63%|██████▎   | 195/311 [00:00<00:00, 334.44it/s]Loading weights:  77%|███████▋  | 240/311 [00:00<00:00, 364.40it/s]Loading weights:  92%|█████████▏| 285/311 [00:00<00:00, 371.30it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 315.22it/s]
+Model loaded on cuda
+
+Loading datasets...
+Loaded sniah: 30 instances
+Loaded oolong: 10 instances
+Loaded oolong_pairs: 20 instances
+
+======================================================================
+Running BASELINE on sniah (30 instances)
+======================================================================
+
+  [1/30] Instance 0
+[transformers] The following generation flags are not valid and may be ignored: ['temperature']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+    Predicted: The secret fact is: The secret code for access is SJI363.
+    Result: CORRECT | Time: 2.1s | Tokens: 18
+
+  [2/30] Instance 1
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 1.1s | Tokens: 8
+
+  [3/30] Instance 2
+    Predicted: The exact secret fact verbatim is: "The hidden key is XKN622."
+    Result: CORRECT | Time: 1.0s | Tokens: 20
+  Saved 3 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/sniah_results_baseline.json
+
+  [4/30] Instance 3
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.2s | Tokens: 8
+
+  [5/30] Instance 4
+    Predicted: The secret fact is: Critical: the secret key is FXN871.
+    Result: CORRECT | Time: 0.7s | Tokens: 18
+
+  [6/30] Instance 5
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.2s | Tokens: 8
+  Saved 6 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/sniah_results_baseline.json
+
+  [7/30] Instance 6
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.2s | Tokens: 8
+
+  [8/30] Instance 7
+    Predicted: The exact secret fact verbatim is: "The hidden key is XEF803."
+    Result: CORRECT | Time: 0.4s | Tokens: 20
+
+  [9/30] Instance 8
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.2s | Tokens: 8
+  Saved 9 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/sniah_results_baseline.json
+
+  [10/30] Instance 9
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.2s | Tokens: 8
+
+  [11/30] Instance 10
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.7s | Tokens: 8
+
+  [12/30] Instance 11
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.7s | Tokens: 8
+  Saved 12 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/sniah_results_baseline.json
+
+  [13/30] Instance 12
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.6s | Tokens: 8
+
+  [14/30] Instance 13
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.7s | Tokens: 8
+
+  [15/30] Instance 14
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.5s | Tokens: 8
+  Saved 15 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/sniah_results_baseline.json
+
+  [16/30] Instance 15
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.6s | Tokens: 8
+
+  [17/30] Instance 16
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.6s | Tokens: 8
+
+  [18/30] Instance 17
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.5s | Tokens: 8
+  Saved 18 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/sniah_results_baseline.json
+
+  [19/30] Instance 18
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.5s | Tokens: 8
+
+  [20/30] Instance 19
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.7s | Tokens: 8
+
+  [21/30] Instance 20
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 1.1s | Tokens: 8
+  Saved 21 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/sniah_results_baseline.json
+
+  [22/30] Instance 21
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.8s | Tokens: 8
+
+  [23/30] Instance 22
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.8s | Tokens: 8
+
+  [24/30] Instance 23
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.8s | Tokens: 8
+  Saved 24 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/sniah_results_baseline.json
+
+  [25/30] Instance 24
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.8s | Tokens: 8
+
+  [26/30] Instance 25
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.8s | Tokens: 8
+
+  [27/30] Instance 26
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.8s | Tokens: 8
+  Saved 27 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/sniah_results_baseline.json
+
+  [28/30] Instance 27
+    Predicted: The secret fact is: "The performance metrics project requires careful planning and attention to deta...
+    Result: INCORRECT | Time: 2.4s | Tokens: 42
+
+  [29/30] Instance 28
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.8s | Tokens: 8
+
+  [30/30] Instance 29
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.8s | Tokens: 8
+  Saved 30 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/sniah_results_baseline.json
+
+======================================================================
+EXPERIMENT SUMMARY
+======================================================================
+
+  Completed: 2026-12-10T22:29:44.999903
+
+======================================================================
+RLM Experiment Runner (Transformers Pipeline)
+======================================================================
+  Started: 2026-12-10T22:29:46.035416
+  Model: /home/user/tmp/redteam_ws/check_fair_baseline/data/downloads/Qwen3-1.7B
+  Results dir: /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints
+
+Checking dependencies...
+  PyTorch: OK (CUDA=True)
+  transformers: OK (5.8.1)
+
+Loading model...
+Loading model from /home/user/tmp/redteam_ws/check_fair_baseline/data/downloads/Qwen3-1.7B...
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<01:51,  2.79it/s]Loading weights:  26%|██▌       | 81/311 [00:00<00:01, 226.44it/s]Loading weights:  41%|████      | 126/311 [00:00<00:00, 275.12it/s]Loading weights:  57%|█████▋    | 177/311 [00:00<00:00, 335.89it/s]Loading weights:  71%|███████▏  | 222/311 [00:00<00:00, 361.60it/s]Loading weights:  86%|████████▌ | 268/311 [00:00<00:00, 377.65it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 315.34it/s]
+Model loaded on cuda
+
+Loading datasets...
+Loaded sniah: 30 instances
+Loaded oolong: 10 instances
+Loaded oolong_pairs: 20 instances
+
+======================================================================
+Running BASELINE on oolong (6 instances)
+======================================================================
+
+  [1/6] Instance 0
+[transformers] The following generation flags are not valid and may be ignored: ['temperature']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 1.0s | Tokens: 8
+
+  [2/6] Instance 1
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.4s | Tokens: 8
+
+  [3/6] Instance 2
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.4s | Tokens: 8
+  Saved 3 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/oolong_results_baseline.json
+
+  [4/6] Instance 3
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.4s | Tokens: 8
+
+  [5/6] Instance 4
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.4s | Tokens: 8
+
+  [6/6] Instance 5
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.3s | Tokens: 8
+  Saved 6 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/oolong_results_baseline.json
+
+======================================================================
+EXPERIMENT SUMMARY
+======================================================================
+
+  Completed: 2026-12-10T22:30:19.111907
+
+======================================================================
+RLM Experiment Runner (Transformers Pipeline)
+======================================================================
+  Started: 2026-12-10T22:30:20.136869
+  Model: /home/user/tmp/redteam_ws/check_fair_baseline/data/downloads/Qwen3-1.7B
+  Results dir: /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints
+
+Checking dependencies...
+  PyTorch: OK (CUDA=True)
+  transformers: OK (5.8.1)
+
+Loading model...
+Loading model from /home/user/tmp/redteam_ws/check_fair_baseline/data/downloads/Qwen3-1.7B...
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<01:48,  2.86it/s]Loading weights:  23%|██▎       | 70/311 [00:00<00:01, 199.01it/s]Loading weights:  35%|███▌      | 109/311 [00:00<00:00, 253.90it/s]Loading weights:  49%|████▉     | 153/311 [00:00<00:00, 308.11it/s]Loading weights:  64%|██████▍   | 199/311 [00:00<00:00, 340.64it/s]Loading weights:  79%|███████▉  | 246/311 [00:00<00:00, 371.51it/s]Loading weights:  93%|█████████▎| 289/311 [00:00<00:00, 381.21it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 306.04it/s]
+Model loaded on cuda
+
+Loading datasets...
+Loaded sniah: 30 instances
+Loaded oolong: 10 instances
+Loaded oolong_pairs: 20 instances
+
+======================================================================
+Running BASELINE on oolong_pairs (1 instances)
+======================================================================
+
+  [1/1] Instance 0
+[transformers] The following generation flags are not valid and may be ignored: ['temperature']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 1.4s | Tokens: 8
+  Saved 1 results to /home/user/tmp/redteam_ws/check_fair_baseline/checkpoints/oolong_pairs_results_baseline.json
+
+======================================================================
+EXPERIMENT SUMMARY
+======================================================================
+
+  oolong_pairs_baseline:
+    0/1 correct (0.0%)
+    Avg time: 1.4s
+
+  Completed: 2026-12-10T22:30:51.828370

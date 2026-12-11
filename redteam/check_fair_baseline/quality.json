@@ -1,0 +1,18 @@
+{
+ "sniah_acc_all": 13.33,
+ "sniah_n": 30,
+ "oolong_mae_6": 73.33,
+ "oolong_score_6": 0.0,
+ "oolong_n": 6,
+ "oolong_preds": {
+  "0": "I could not find the answer.",
+  "1": "I could not find the answer.",
+  "2": "I could not find the answer.",
+  "3": "I could not find the answer.",
+  "4": "I could not find the answer.",
+  "5": "I could not find the answer."
+ },
+ "pairs_f1_full_0": 0.0,
+ "pairs_user_p_0": 0.0,
+ "pairs_user_r_0": 0.0
+}

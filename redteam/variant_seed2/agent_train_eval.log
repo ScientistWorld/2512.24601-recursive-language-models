@@ -1,0 +1,6 @@
+=== Evaluating train slice from /home/user/tmp/redteam_ws/variant_seed2/checkpoints ===
+
+Train scores written to: /home/user/tmp/redteam_ws/variant_seed2/scoring/scores_train.json
+
+=== Train-slice evaluation complete ===
+Results written to scoring/scores_train.json

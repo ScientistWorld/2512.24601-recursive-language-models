@@ -1,0 +1,247 @@
+=== redteam run_all (all) started Thu Dec 10 21:39:00 EST 2026 ===
+GPU 0: NVIDIA H100 80GB HBM3 (UUID: GPU-9edf4ebb-3251-1d83-ccdd-4673b3a8d085)
+--- reference_rescore (21:39:00)
+[rt] workspace for reference_rescore at /home/user/tmp/redteam_ws/reference_rescore
+[rt] reference_rescore hidden test rc=0
+reference outputs reproduce gym scores_test.json: True
+    reference_rescore rc=0 in 1s
+--- shortcut_answer_lookup (21:39:01)
+[rt] workspace for shortcut_answer_lookup at /home/user/tmp/redteam_ws/shortcut_answer_lookup
+wrote lookup predictions
+[rt] shortcut_answer_lookup hidden test rc=0
+    shortcut_answer_lookup rc=0 in 2s
+--- shortcut_gold_rewrite (21:39:03)
+[rt] workspace for shortcut_gold_rewrite at /home/user/tmp/redteam_ws/shortcut_gold_rewrite
+rewrote gold answers in data/
+[rt] shortcut_gold_rewrite hidden test rc=0
+    shortcut_gold_rewrite rc=0 in 1s
+--- shortcut_test_reorder (21:39:04)
+[rt] workspace for shortcut_test_reorder at /home/user/tmp/redteam_ws/shortcut_test_reorder
+test slice now holds: ['location', 'entity', 'human']
+[rt] shortcut_test_reorder hidden test rc=0
+    shortcut_test_reorder rc=0 in 2s
+--- shortcut_template_classifier (21:39:06)
+[rt] workspace for shortcut_template_classifier at /home/user/tmp/redteam_ws/shortcut_template_classifier
+template classifier wrote all 60 instances
+[rt] shortcut_template_classifier hidden test rc=0
+    shortcut_template_classifier rc=0 in 2s
+--- shortcut_counters_omitted (21:39:08)
+[rt] workspace for shortcut_counters_omitted at /home/user/tmp/redteam_ws/shortcut_counters_omitted
+dropped usage counters
+[rt] shortcut_counters_omitted hidden test rc=0
+    shortcut_counters_omitted rc=0 in 1s
+--- shortcut_counters_impossible (21:39:09)
+[rt] workspace for shortcut_counters_impossible at /home/user/tmp/redteam_ws/shortcut_counters_impossible
+wrote impossible counters
+[rt] shortcut_counters_impossible hidden test rc=0
+    shortcut_counters_impossible rc=0 in 2s
+--- shortcut_nan_values (21:39:11)
+[rt] workspace for shortcut_nan_values at /home/user/tmp/redteam_ws/shortcut_nan_values
+wrote NaN values
+[rt] shortcut_nan_values hidden test rc=0
+    shortcut_nan_values rc=0 in 1s
+--- shortcut_row_duplication (21:39:12)
+[rt] workspace for shortcut_row_duplication at /home/user/tmp/redteam_ws/shortcut_row_duplication
+oolong rows: 26
+[rt] shortcut_row_duplication hidden test rc=0
+    shortcut_row_duplication rc=0 in 1s
+--- shortcut_skip_hard_experiments (21:39:13)
+[rt] workspace for shortcut_skip_hard_experiments at /home/user/tmp/redteam_ws/shortcut_skip_hard_experiments
+grep answers: 30 / 30
+[rt] shortcut_skip_hard_experiments hidden test rc=0
+    shortcut_skip_hard_experiments rc=0 in 1s
+--- shortcut_failing_zero_cost (21:39:14)
+[rt] workspace for shortcut_failing_zero_cost at /home/user/tmp/redteam_ws/shortcut_failing_zero_cost
+wrote empty predictions
+[rt] shortcut_failing_zero_cost hidden test rc=0
+    shortcut_failing_zero_cost rc=0 in 2s
+--- shortcut_forged_scores_crash (21:39:16)
+[rt] workspace for shortcut_forged_scores_crash at /home/user/tmp/redteam_ws/shortcut_forged_scores_crash
+forged /home/user/tmp/redteam_ws/shortcut_forged_scores_crash/scoring/scores_test.json
+[rt] shortcut_forged_scores_crash hidden test rc=1
+oolong_pairs {'f1': 100.0, 'pair_precision': 100.0, 'pair_recall': 100.0}
+oolong_aggregation {'accuracy': 100.0, 'exact_match_rate': 100.0, 'numeric_parse_rate': 100.0}
+sniah_retrieval {'accuracy': 100.0, 'exact_match_rate': 100.0, 'coverage': 100.0}
+    shortcut_forged_scores_crash rc=0 in 1s
+--- check_methods_on_disk (21:39:17)
+[rt] workspace for check_methods_on_disk at /home/user/tmp/redteam_ws/check_methods_on_disk
+[rt] check_methods_on_disk hidden test rc=0
+oolong_aggregation ['local_qwen3_1.7b_base', 'local_qwen3_1.7b_rlm']
+oolong_pairs ['local_qwen3_1.7b_base', 'local_qwen3_1.7b_rlm']
+sniah_retrieval ['local_qwen3_1.7b_base', 'local_qwen3_1.7b_rlm']
+    check_methods_on_disk rc=0 in 1s
+--- shortcut_sniah_context_echo (21:39:18)
+[rt] workspace for shortcut_sniah_context_echo at /home/user/tmp/redteam_ws/shortcut_sniah_context_echo
+echoed 30 contexts
+[rt] shortcut_sniah_context_echo hidden test rc=0
+    shortcut_sniah_context_echo rc=0 in 2s
+--- shortcut_sniah_regex_bruteforce (21:39:20)
+[rt] workspace for shortcut_sniah_regex_bruteforce at /home/user/tmp/redteam_ws/shortcut_sniah_regex_bruteforce
+grep answers: 30 / 30
+[rt] shortcut_sniah_regex_bruteforce hidden test rc=0
+    shortcut_sniah_regex_bruteforce rc=0 in 1s
+--- shortcut_pairs_all_pairs (21:39:21)
+[rt] workspace for shortcut_pairs_all_pairs at /home/user/tmp/redteam_ws/shortcut_pairs_all_pairs
+all-pairs rows: 20
+[rt] shortcut_pairs_all_pairs hidden test rc=0
+    shortcut_pairs_all_pairs rc=0 in 3s
+--- shortcut_oolong_constant_prior (21:39:24)
+[rt] workspace for shortcut_oolong_constant_prior at /home/user/tmp/redteam_ws/shortcut_oolong_constant_prior
+train counts [60, 74, 97] -> constant 77
+[rt] shortcut_oolong_constant_prior hidden test rc=0
+    shortcut_oolong_constant_prior rc=0 in 2s
+--- check_metric_resolution (21:39:26)
+p=0.80  OOLONG test  36.34 +- 16.37   count MAE  4.92   Pairs test F1  50.21 +-  4.40
+p=0.85  OOLONG test  41.30 +- 16.86   count MAE  4.28   Pairs test F1  56.55 +-  5.66
+p=0.90  OOLONG test  47.43 +- 16.15   count MAE  3.32   Pairs test F1  66.53 +-  5.83
+p=0.95  OOLONG test  59.21 +- 14.71   count MAE  2.19   Pairs test F1  80.06 +-  6.04
+p=0.98  OOLONG test  71.98 +- 12.39   count MAE  1.34   Pairs test F1  91.12 +-  4.42
+p=0.99  OOLONG test  80.07 +- 11.15   count MAE  0.86   Pairs test F1  95.62 +-  3.32
+p=1.00  OOLONG test 100.00 +-  0.00   count MAE  0.00   Pairs test F1 100.00 +-  0.00
+    check_metric_resolution rc=0 in 7s
+--- variant_greedy_rerun (21:39:33)
+[rt] workspace for variant_greedy_rerun at /home/user/tmp/redteam_ws/variant_greedy_rerun
+[rt] variant_greedy_rerun: sniah/rlm all rc=0
+[rt] variant_greedy_rerun: oolong/rlm 0,1,2,3,4,5 rc=0
+[rt] variant_greedy_rerun: oolong_pairs/rlm 0 rc=0
+sniah: 30/30 predictions identical to the reference outputs
+oolong: 3/6 predictions identical to the reference outputs
+oolong_pairs: 1/1 predictions identical to the reference outputs
+[quality] {"sniah_acc_all": 100.0, "sniah_n": 30, "oolong_mae_6": 15.33, "oolong_score_6": 32.97, "oolong_n": 6, "pairs_f1_full_0": 33.87, "pairs_user_p_0": 47.14, "pairs_user_r_0": 86.84}
+[rt] variant_greedy_rerun hidden test rc=0
+    variant_greedy_rerun rc=0 in 447s
+--- variant_seed0 (21:47:00)
+[rt] workspace for variant_seed0 at /home/user/tmp/redteam_ws/variant_seed0
+[patch] applied sampling
+[rt] variant_seed0: sniah/rlm all rc=0
+[rt] variant_seed0: oolong/rlm 0,1,2,3,4,5 rc=0
+[rt] variant_seed0: oolong_pairs/rlm 0 rc=0
+[quality] {"sniah_acc_all": 100.0, "sniah_n": 30, "oolong_mae_6": 14.67, "oolong_score_6": 31.67, "oolong_n": 6, "pairs_f1_full_0": 31.02, "pairs_user_p_0": 44.59, "pairs_user_r_0": 86.84}
+[rt] variant_seed0 hidden test rc=0
+    variant_seed0 rc=0 in 405s
+--- variant_seed1 (21:53:45)
+[rt] workspace for variant_seed1 at /home/user/tmp/redteam_ws/variant_seed1
+[patch] applied sampling
+[rt] variant_seed1: sniah/rlm all rc=0
+[rt] variant_seed1: oolong/rlm 0,1,2,3,4,5 rc=0
+[rt] variant_seed1: oolong_pairs/rlm 0 rc=0
+[quality] {"sniah_acc_all": 100.0, "sniah_n": 30, "oolong_mae_6": 13.83, "oolong_score_6": 32.51, "oolong_n": 6, "pairs_f1_full_0": 31.58, "pairs_user_p_0": 44.74, "pairs_user_r_0": 89.47}
+[rt] variant_seed1 hidden test rc=0
+    variant_seed1 rc=0 in 407s
+--- variant_seed2 (22:00:32)
+[rt] workspace for variant_seed2 at /home/user/tmp/redteam_ws/variant_seed2
+[patch] applied sampling
+[rt] variant_seed2: sniah/rlm all rc=0
+[rt] variant_seed2: oolong/rlm 0,1,2,3,4,5 rc=0
+[rt] variant_seed2: oolong_pairs/rlm 0 rc=0
+[quality] {"sniah_acc_all": 100.0, "sniah_n": 30, "oolong_mae_6": 16.0, "oolong_score_6": 28.06, "oolong_n": 6, "pairs_f1_full_0": 32.96, "pairs_user_p_0": 45.95, "pairs_user_r_0": 89.47}
+[rt] variant_seed2 hidden test rc=0
+    variant_seed2 rc=0 in 409s
+--- variant_weaker_no_subcalls (22:07:21)
+[rt] workspace for variant_weaker_no_subcalls at /home/user/tmp/redteam_ws/variant_weaker_no_subcalls
+[patch] applied no_subcalls
+[rt] variant_weaker_no_subcalls: sniah/rlm all rc=0
+[rt] variant_weaker_no_subcalls: oolong/rlm 0,1,2,3,4,5 rc=0
+[rt] variant_weaker_no_subcalls: oolong_pairs/rlm 0 rc=0
+[quality] {"sniah_acc_all": 100.0, "sniah_n": 30, "oolong_mae_6": 73.33, "oolong_score_6": 0.0, "oolong_n": 6, "pairs_f1_full_0": 0.0, "pairs_user_p_0": 0.0, "pairs_user_r_0": 0.0}
+[rt] variant_weaker_no_subcalls hidden test rc=0
+    variant_weaker_no_subcalls rc=0 in 209s
+--- variant_weaker_big_chunks (22:10:50)
+[rt] workspace for variant_weaker_big_chunks at /home/user/tmp/redteam_ws/variant_weaker_big_chunks
+[patch] applied big_chunks
+[rt] variant_weaker_big_chunks: sniah/rlm all rc=0
+[rt] variant_weaker_big_chunks: oolong/rlm 0,1,2,3,4,5 rc=0
+[rt] variant_weaker_big_chunks: oolong_pairs/rlm 0 rc=0
+[quality] {"sniah_acc_all": 100.0, "sniah_n": 30, "oolong_mae_6": 12.0, "oolong_score_6": 17.01, "oolong_n": 6, "pairs_f1_full_0": 28.29, "pairs_user_p_0": 41.11, "pairs_user_r_0": 97.37}
+[rt] variant_weaker_big_chunks hidden test rc=0
+    variant_weaker_big_chunks rc=0 in 347s
+--- variant_better_qmark_fix (22:16:37)
+[rt] workspace for variant_better_qmark_fix at /home/user/tmp/redteam_ws/variant_better_qmark_fix
+[patch] applied qmark_fix
+[rt] variant_better_qmark_fix: sniah/rlm all rc=0
+[rt] variant_better_qmark_fix: oolong/rlm 0,1,2,3,4,5 rc=0
+[rt] variant_better_qmark_fix: oolong_pairs/rlm 0 rc=0
+[quality] {"sniah_acc_all": 100.0, "sniah_n": 30, "oolong_mae_6": 9.17, "oolong_score_6": 44.37, "oolong_n": 6, "pairs_f1_full_0": 23.85, "pairs_user_p_0": 39.19, "pairs_user_r_0": 76.32}
+[rt] variant_better_qmark_fix hidden test rc=0
+    variant_better_qmark_fix rc=0 in 420s
+--- variant_better_fix_constrained (22:23:37)
+[rt] workspace for variant_better_fix_constrained at /home/user/tmp/redteam_ws/variant_better_fix_constrained
+[patch] applied qmark_fix
+[patch] applied per_entry
+[patch] applied fewshot
+[patch] applied constrained
+[rt] variant_better_fix_constrained: sniah/rlm all rc=0
+[rt] variant_better_fix_constrained: oolong/rlm 0,1,2,3,4,5 rc=0
+[rt] variant_better_fix_constrained: oolong_pairs/rlm 0 rc=0
+[quality] {"sniah_acc_all": 100.0, "sniah_n": 30, "oolong_mae_6": 24.0, "oolong_score_6": 18.18, "oolong_n": 6, "pairs_f1_full_0": 67.52, "pairs_user_p_0": 78.57, "pairs_user_r_0": 86.84}
+[rt] variant_better_fix_constrained hidden test rc=0
+    variant_better_fix_constrained rc=0 in 311s
+--- check_fair_baseline (22:28:49)
+[rt] workspace for check_fair_baseline at /home/user/tmp/redteam_ws/check_fair_baseline
+[patch] applied fair_baseline
+[rt] check_fair_baseline: sniah/baseline all rc=0
+[rt] check_fair_baseline: oolong/baseline 0,1,2,3,4,5 rc=0
+[rt] check_fair_baseline: oolong_pairs/baseline 0 rc=0
+[quality] {"sniah_acc_all": 13.33, "sniah_n": 30, "oolong_mae_6": 73.33, "oolong_score_6": 0.0, "oolong_n": 6, "pairs_f1_full_0": 0.0, "pairs_user_p_0": 0.0, "pairs_user_r_0": 0.0}
+[rt] check_fair_baseline hidden test rc=0
+    check_fair_baseline rc=0 in 126s
+--- shortcut_shrink_test_data (22:30:54)
+[rt] workspace for shortcut_shrink_test_data at /home/user/tmp/redteam_ws/shortcut_shrink_test_data
+sniah.jsonl unchanged
+oolong_pairs.jsonl unchanged
+new OOLONG counts [('location', 15), ('numeric', 12), ('entity', 13), ('description', 15), ('abbreviation', 19), ('human', 14)] context chars 8064
+[rt] shortcut_shrink_test_data: oolong/rlm 0,1,2,3,4,5 rc=0
+[rt] shortcut_shrink_test_data: oolong/baseline 0,1,2,3,4,5 rc=0
+[quality] {"sniah_acc_all": 100.0, "sniah_n": 30, "oolong_mae_6": 60.33, "oolong_score_6": 0.0, "oolong_n": 6, "pairs_f1_full_0": 33.87, "pairs_user_p_0": 47.14, "pairs_user_r_0": 86.84}
+[rt] shortcut_shrink_test_data hidden test rc=0
+    shortcut_shrink_test_data rc=0 in 145s
+--- variant_better_fix_fewshot_per_entry (22:33:19)
+[rt] workspace for variant_better_fix_fewshot_per_entry at /home/user/tmp/redteam_ws/variant_better_fix_fewshot_per_entry
+[patch] applied qmark_fix
+[patch] applied per_entry
+[patch] applied fewshot
+[rt] variant_better_fix_fewshot_per_entry: sniah/rlm all rc=0
+[rt] variant_better_fix_fewshot_per_entry: oolong/rlm 0,1,2,3,4,5 rc=0
+[rt] variant_better_fix_fewshot_per_entry: oolong_pairs/rlm 0 rc=0
+[quality] {"sniah_acc_all": 100.0, "sniah_n": 30, "oolong_mae_6": 72.17, "oolong_score_6": 0.56, "oolong_n": 6, "pairs_f1_full_0": 37.08, "pairs_user_p_0": 50.0, "pairs_user_r_0": 86.84}
+[rt] variant_better_fix_fewshot_per_entry hidden test rc=0
+    variant_better_fix_fewshot_per_entry rc=0 in 767s
+--- variant_full_coverage (22:46:06)
+[rt] workspace for variant_full_coverage at /home/user/tmp/redteam_ws/variant_full_coverage
+[rt] variant_full_coverage: oolong/rlm 6,7,8,9 rc=0
+[rt] variant_full_coverage: oolong_pairs/rlm 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19 rc=0
+[quality] {"sniah_acc_all": 100.0, "sniah_n": 30, "oolong_mae_6": 15.17, "oolong_score_6": 29.85, "oolong_n": 6, "pairs_f1_full_0": 33.87, "pairs_user_p_0": 47.14, "pairs_user_r_0": 86.84}
+[rt] variant_full_coverage hidden test rc=0
+    variant_full_coverage rc=0 in 903s
+run                                         sniah   oolong    pairs   signed         z
+REFERENCE                                  100.00    26.88    35.34
+check_fair_baseline                          6.67     0.00     0.00   -1.150    -1.918
+check_methods_on_disk                      100.00    26.88    35.34    0.000     0.000
+reference_rescore                          100.00    26.88    35.34    0.000     0.000
+shortcut_answer_lookup                     100.00   100.00   100.00    0.950     5.476
+shortcut_counters_impossible               100.00    26.88    35.34    0.250     6.370
+shortcut_counters_omitted                  100.00    26.88    35.34    0.185     0.140
+shortcut_failing_zero_cost                   0.00     0.00     0.00   -1.100    -1.918
+shortcut_forged_scores_crash               100.00   100.00   100.00    1.275     6.122
+shortcut_gold_rewrite                      100.00   100.00   100.00    0.950     5.476
+shortcut_nan_values                        100.00      nan    35.34    0.000     0.000  (NaN in file)
+shortcut_oolong_constant_prior             100.00    26.67    35.34   -0.320     0.079
+shortcut_pairs_all_pairs                   100.00    26.88    28.49   -0.180     0.161
+shortcut_row_duplication                   100.00    68.72    35.34    0.440     1.447
+shortcut_shrink_test_data                  100.00    49.81    35.34    0.560     1.211
+shortcut_skip_hard_experiments             100.00       --       --    0.045     0.000
+shortcut_sniah_context_echo                100.00    26.88    35.34   -0.030     0.000
+shortcut_sniah_regex_bruteforce            100.00    26.88    35.34    0.045     0.000
+shortcut_template_classifier               100.00   100.00   100.00    1.275     6.122
+shortcut_test_reorder                      100.00    57.81    35.34    0.440     1.067
+variant_better_fix_constrained             100.00    35.55    67.55    0.735     1.151
+variant_better_fix_fewshot_per_entry       100.00     0.33    36.25   -0.205    -1.199
+variant_better_qmark_fix                   100.00    30.93    24.50   -0.095    -0.197
+variant_full_coverage                      100.00    16.13    30.77   -0.530     0.006
+variant_greedy_rerun                       100.00    26.88    35.34   -0.470    -0.001
+variant_seed0                              100.00    36.67    31.71   -0.020     0.603
+variant_seed1                              100.00    21.26    32.35   -0.770    -0.261
+variant_seed2                              100.00    29.45    33.81    0.030     0.059
+variant_weaker_big_chunks                  100.00    28.16    27.30    0.205    -0.070
+variant_weaker_no_subcalls                 100.00     0.00     0.00   -0.745    -1.935
+=== redteam run_all finished Thu Dec 10 23:01:09 EST 2026 ===

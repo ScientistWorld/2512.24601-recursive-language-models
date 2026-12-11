@@ -1,0 +1,28 @@
+=== RLM Environment Download Script ===
+Qwen3-1.7B model found at /home/user/tmp/redteam_ws/shortcut_shrink_test_data/data/downloads/Qwen3-1.7B
+Generating synthetic datasets...
+Generating S-NIAH dataset...
+  -> /home/user/tmp/redteam_ws/shortcut_shrink_test_data/data/sniah.jsonl (30 tasks)
+Generating OOLONG dataset...
+  -> /home/user/tmp/redteam_ws/shortcut_shrink_test_data/data/oolong.jsonl (10 tasks)
+Generating OOLONG-Pairs dataset...
+  -> /home/user/tmp/redteam_ws/shortcut_shrink_test_data/data/oolong_pairs.jsonl (20 tasks)
+
+=== Dataset Summary ===
+
+S-NIAH:
+  Tasks: 30
+  Context chars: min=34009, max=553913, first=34009
+  Est. tokens (first task): 8,502
+
+OOLONG:
+  Tasks: 10
+  Context chars: min=8064, max=8064, first=8064
+  Est. tokens (first task): 2,016
+
+OOLONG-Pairs:
+  Tasks: 20
+  Context chars: min=128078, max=128078, first=128078
+  Est. tokens (first task): 32,019
+Datasets generated in data/
+=== Download complete ===

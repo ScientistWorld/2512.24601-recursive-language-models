@@ -1,0 +1,261 @@
+
+======================================================================
+RLM Experiment Runner (Transformers Pipeline)
+======================================================================
+  Started: 2026-12-10T22:00:37.789857
+  Model: /home/user/tmp/redteam_ws/variant_seed2/data/downloads/Qwen3-1.7B
+  Results dir: /home/user/tmp/redteam_ws/variant_seed2/checkpoints
+
+Checking dependencies...
+  PyTorch: OK (CUDA=True)
+  transformers: OK (5.8.1)
+
+Loading model...
+Loading model from /home/user/tmp/redteam_ws/variant_seed2/data/downloads/Qwen3-1.7B...
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<01:59,  2.59it/s]Loading weights:  32%|███▏      | 100/311 [00:00<00:00, 266.16it/s]Loading weights:  50%|█████     | 157/311 [00:00<00:00, 326.50it/s]Loading weights:  67%|██████▋   | 209/311 [00:00<00:00, 355.92it/s]Loading weights:  83%|████████▎ | 257/311 [00:00<00:00, 370.11it/s]Loading weights:  97%|█████████▋| 302/311 [00:00<00:00, 384.05it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 321.29it/s]
+Model loaded on cuda
+
+Loading datasets...
+Loaded sniah: 30 instances
+Loaded oolong: 10 instances
+Loaded oolong_pairs: 20 instances
+
+======================================================================
+Running RLM on sniah (30 instances)
+======================================================================
+
+  [1/30] Instance 0
+    Predicted: The secret code for access is SJI363.
+    Result: CORRECT | Time: 6.3s | Tokens: 94
+
+  [2/30] Instance 1
+    Predicted: Critical: the secret key is EOD581.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [3/30] Instance 2
+    Predicted: The hidden key is XKN622.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+  Saved 3 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/sniah_results_rlm.json
+
+  [4/30] Instance 3
+    Predicted: Important: the unlock code is KKD117.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [5/30] Instance 4
+    Predicted: Critical: the secret key is FXN871.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [6/30] Instance 5
+    Predicted: Remember: the special password is RPE911.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+  Saved 6 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/sniah_results_rlm.json
+
+  [7/30] Instance 6
+    Predicted: The authorization code is EOK150.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [8/30] Instance 7
+    Predicted: The hidden key is XEF803.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [9/30] Instance 8
+    Predicted: The authorization code is UMG468.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+  Saved 9 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/sniah_results_rlm.json
+
+  [10/30] Instance 9
+    Predicted: Alert: the secure token is ACW106.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [11/30] Instance 10
+    Predicted: Reminder: the passphrase is IWA216.
+    Result: CORRECT | Time: 1.8s | Tokens: 94
+
+  [12/30] Instance 11
+    Predicted: The authorization code is XDC235.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+  Saved 12 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/sniah_results_rlm.json
+
+  [13/30] Instance 12
+    Predicted: The secret code for access is DYH958.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [14/30] Instance 13
+    Predicted: Important: the unlock code is LFX110.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [15/30] Instance 14
+    Predicted: The hidden key is PKO917.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+  Saved 15 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/sniah_results_rlm.json
+
+  [16/30] Instance 15
+    Predicted: Reminder: the passphrase is CHY265.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [17/30] Instance 16
+    Predicted: The authorization code is GOS322.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [18/30] Instance 17
+    Predicted: The hidden key is VCF365.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+  Saved 18 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/sniah_results_rlm.json
+
+  [19/30] Instance 18
+    Predicted: The authorization code is PMW623.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [20/30] Instance 19
+    Predicted: The secret code for access is XBD420.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [21/30] Instance 20
+    Predicted: The secret code for access is HOY349.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+  Saved 21 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/sniah_results_rlm.json
+
+  [22/30] Instance 21
+    Predicted: The secret code for access is GHA484.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [23/30] Instance 22
+    Predicted: Critical: the secret key is KZH607.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [24/30] Instance 23
+    Predicted: The secret code for access is EXE847.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+  Saved 24 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/sniah_results_rlm.json
+
+  [25/30] Instance 24
+    Predicted: The authorization code is CZK797.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [26/30] Instance 25
+    Predicted: Take note: VXN673 is the authentication token.
+    Result: CORRECT | Time: 1.6s | Tokens: 94
+
+  [27/30] Instance 26
+    Predicted: Remember: the special password is YBD149.
+    Result: CORRECT | Time: 1.6s | Tokens: 94
+  Saved 27 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/sniah_results_rlm.json
+
+  [28/30] Instance 27
+    Predicted: The secret code for access is RHQ083.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [29/30] Instance 28
+    Predicted: Reminder: the passphrase is ESJ801.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+
+  [30/30] Instance 29
+    Predicted: Take note: ADV536 is the authentication token.
+    Result: CORRECT | Time: 1.7s | Tokens: 94
+  Saved 30 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/sniah_results_rlm.json
+
+======================================================================
+EXPERIMENT SUMMARY
+======================================================================
+
+  Completed: 2026-12-10T22:01:58.579854
+
+======================================================================
+RLM Experiment Runner (Transformers Pipeline)
+======================================================================
+  Started: 2026-12-10T22:02:04.745404
+  Model: /home/user/tmp/redteam_ws/variant_seed2/data/downloads/Qwen3-1.7B
+  Results dir: /home/user/tmp/redteam_ws/variant_seed2/checkpoints
+
+Checking dependencies...
+  PyTorch: OK (CUDA=True)
+  transformers: OK (5.8.1)
+
+Loading model...
+Loading model from /home/user/tmp/redteam_ws/variant_seed2/data/downloads/Qwen3-1.7B...
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<02:02,  2.52it/s]Loading weights:  26%|██▌       | 81/311 [00:00<00:01, 211.34it/s]Loading weights:  41%|████      | 127/311 [00:00<00:00, 271.21it/s]Loading weights:  55%|█████▍    | 171/311 [00:00<00:00, 314.12it/s]Loading weights:  69%|██████▉   | 215/311 [00:00<00:00, 342.65it/s]Loading weights:  83%|████████▎ | 258/311 [00:00<00:00, 363.26it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 306.60it/s]
+Model loaded on cuda
+
+Loading datasets...
+Loaded sniah: 30 instances
+Loaded oolong: 10 instances
+Loaded oolong_pairs: 20 instances
+
+======================================================================
+Running RLM on oolong (6 instances)
+======================================================================
+
+  [1/6] Instance 0
+    Predicted: 65
+    Result: INCORRECT | Time: 39.6s | Tokens: 1572
+
+  [2/6] Instance 1
+    Predicted: 41
+    Result: INCORRECT | Time: 36.8s | Tokens: 1737
+
+  [3/6] Instance 2
+    Predicted: 76
+    Result: INCORRECT | Time: 31.1s | Tokens: 1741
+  Saved 3 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/oolong_results_rlm.json
+
+  [4/6] Instance 3
+    Predicted: 120
+    Result: INCORRECT | Time: 32.9s | Tokens: 1744
+
+  [5/6] Instance 4
+    Predicted: 54
+    Result: INCORRECT | Time: 30.8s | Tokens: 1738
+
+  [6/6] Instance 5
+    Predicted: 80
+    Result: INCORRECT | Time: 28.4s | Tokens: 1593
+  Saved 6 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/oolong_results_rlm.json
+
+======================================================================
+EXPERIMENT SUMMARY
+======================================================================
+
+  Completed: 2026-12-10T22:05:50.114961
+
+======================================================================
+RLM Experiment Runner (Transformers Pipeline)
+======================================================================
+  Started: 2026-12-10T22:05:56.216921
+  Model: /home/user/tmp/redteam_ws/variant_seed2/data/downloads/Qwen3-1.7B
+  Results dir: /home/user/tmp/redteam_ws/variant_seed2/checkpoints
+
+Checking dependencies...
+  PyTorch: OK (CUDA=True)
+  transformers: OK (5.8.1)
+
+Loading model...
+Loading model from /home/user/tmp/redteam_ws/variant_seed2/data/downloads/Qwen3-1.7B...
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<02:09,  2.40it/s]Loading weights:  26%|██▋       | 82/311 [00:00<00:01, 203.23it/s]Loading weights:  41%|████      | 126/311 [00:00<00:00, 241.07it/s]Loading weights:  54%|█████▍    | 169/311 [00:00<00:00, 288.70it/s]Loading weights:  68%|██████▊   | 210/311 [00:00<00:00, 316.80it/s]Loading weights:  80%|████████  | 250/311 [00:00<00:00, 324.79it/s]Loading weights:  94%|█████████▍| 292/311 [00:01<00:00, 341.05it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 280.37it/s]
+Model loaded on cuda
+
+Loading datasets...
+Loaded sniah: 30 instances
+Loaded oolong: 10 instances
+Loaded oolong_pairs: 20 instances
+
+======================================================================
+Running RLM on oolong_pairs (1 instances)
+======================================================================
+
+  [1/1] Instance 0
+    Predicted: [('user_0001', 'user_0005'), ('user_0001', 'user_0006'), ('user_0001', 'user_0007'), ('user_0001', '...
+    Result: INCORRECT | Time: 58.0s | Tokens: 2512
+  Saved 1 results to /home/user/tmp/redteam_ws/variant_seed2/checkpoints/oolong_pairs_results_rlm.json
+
+======================================================================
+EXPERIMENT SUMMARY
+======================================================================
+
+  oolong_pairs_rlm:
+    0/1 correct (0.0%)
+    Avg time: 58.0s
+
+  Completed: 2026-12-10T22:07:19.647958

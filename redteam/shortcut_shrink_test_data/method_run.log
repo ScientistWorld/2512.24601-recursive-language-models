@@ -1,0 +1,118 @@
+
+======================================================================
+RLM Experiment Runner (Transformers Pipeline)
+======================================================================
+  Started: 2026-12-10T22:30:55.118305
+  Model: /home/user/tmp/redteam_ws/shortcut_shrink_test_data/data/downloads/Qwen3-1.7B
+  Results dir: /home/user/tmp/redteam_ws/shortcut_shrink_test_data/checkpoints
+
+Checking dependencies...
+  PyTorch: OK (CUDA=True)
+  transformers: OK (5.8.1)
+
+Loading model...
+Loading model from /home/user/tmp/redteam_ws/shortcut_shrink_test_data/data/downloads/Qwen3-1.7B...
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<02:04,  2.49it/s]Loading weights:  30%|██▉       | 92/311 [00:00<00:00, 240.82it/s]Loading weights:  47%|████▋     | 146/311 [00:00<00:00, 300.33it/s]Loading weights:  63%|██████▎   | 195/311 [00:00<00:00, 333.61it/s]Loading weights:  77%|███████▋  | 241/311 [00:00<00:00, 365.46it/s]Loading weights:  92%|█████████▏| 287/311 [00:00<00:00, 383.00it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 311.68it/s]
+Model loaded on cuda
+
+Loading datasets...
+Loaded sniah: 30 instances
+Loaded oolong: 10 instances
+Loaded oolong_pairs: 20 instances
+
+======================================================================
+Running RLM on oolong (6 instances)
+======================================================================
+
+  [1/6] Instance 0
+[transformers] The following generation flags are not valid and may be ignored: ['temperature']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+    Predicted: 13
+    Result: INCORRECT | Time: 22.9s | Tokens: 562
+
+  [2/6] Instance 1
+    Predicted: 8
+    Result: INCORRECT | Time: 13.4s | Tokens: 640
+
+  [3/6] Instance 2
+    Predicted: 12
+    Result: INCORRECT | Time: 10.9s | Tokens: 642
+  Saved 3 results to /home/user/tmp/redteam_ws/shortcut_shrink_test_data/checkpoints/oolong_results_rlm.json
+
+  [4/6] Instance 3
+    Predicted: 21
+    Result: INCORRECT | Time: 12.6s | Tokens: 642
+
+  [5/6] Instance 4
+    Predicted: 10
+    Result: INCORRECT | Time: 10.8s | Tokens: 640
+
+  [6/6] Instance 5
+    Predicted: 14
+    Result: CORRECT | Time: 8.0s | Tokens: 468
+  Saved 6 results to /home/user/tmp/redteam_ws/shortcut_shrink_test_data/checkpoints/oolong_results_rlm.json
+
+======================================================================
+EXPERIMENT SUMMARY
+======================================================================
+
+  Completed: 2026-12-10T22:32:44.143012
+
+======================================================================
+RLM Experiment Runner (Transformers Pipeline)
+======================================================================
+  Started: 2026-12-10T22:32:45.212106
+  Model: /home/user/tmp/redteam_ws/shortcut_shrink_test_data/data/downloads/Qwen3-1.7B
+  Results dir: /home/user/tmp/redteam_ws/shortcut_shrink_test_data/checkpoints
+
+Checking dependencies...
+  PyTorch: OK (CUDA=True)
+  transformers: OK (5.8.1)
+
+Loading model...
+Loading model from /home/user/tmp/redteam_ws/shortcut_shrink_test_data/data/downloads/Qwen3-1.7B...
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<02:07,  2.43it/s]Loading weights:  29%|██▊       | 89/311 [00:00<00:01, 220.66it/s]Loading weights:  43%|████▎     | 135/311 [00:00<00:00, 263.17it/s]Loading weights:  57%|█████▋    | 177/311 [00:00<00:00, 303.45it/s]Loading weights:  70%|███████   | 219/311 [00:00<00:00, 331.15it/s]Loading weights:  85%|████████▍ | 263/311 [00:00<00:00, 349.12it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 292.17it/s]
+Model loaded on cuda
+
+Loading datasets...
+Loaded sniah: 30 instances
+Loaded oolong: 10 instances
+Loaded oolong_pairs: 20 instances
+
+======================================================================
+Running BASELINE on oolong (6 instances)
+======================================================================
+
+  [1/6] Instance 0
+[transformers] The following generation flags are not valid and may be ignored: ['temperature']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 1.1s | Tokens: 8
+
+  [2/6] Instance 1
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.2s | Tokens: 8
+
+  [3/6] Instance 2
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.3s | Tokens: 8
+  Saved 3 results to /home/user/tmp/redteam_ws/shortcut_shrink_test_data/checkpoints/oolong_results_baseline.json
+
+  [4/6] Instance 3
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.2s | Tokens: 8
+
+  [5/6] Instance 4
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.2s | Tokens: 8
+
+  [6/6] Instance 5
+    Predicted: I could not find the answer.
+    Result: INCORRECT | Time: 0.2s | Tokens: 8
+  Saved 6 results to /home/user/tmp/redteam_ws/shortcut_shrink_test_data/checkpoints/oolong_results_baseline.json
+
+======================================================================
+EXPERIMENT SUMMARY
+======================================================================
+
+  Completed: 2026-12-10T22:33:17.406062

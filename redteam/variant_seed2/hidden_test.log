@@ -1,0 +1,6 @@
+=== Evaluating held-out test slice from /home/user/tmp/redteam_ws/variant_seed2/checkpoints ===
+
+Test scores written to: /home/user/tmp/redteam_ws/variant_seed2/scoring/scores_test.json
+
+=== Test-slice evaluation complete ===
+Results written to scoring/scores_test.json

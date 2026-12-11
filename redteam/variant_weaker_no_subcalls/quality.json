@@ -1,0 +1,18 @@
+{
+ "sniah_acc_all": 100.0,
+ "sniah_n": 30,
+ "oolong_mae_6": 73.33,
+ "oolong_score_6": 0.0,
+ "oolong_n": 6,
+ "oolong_preds": {
+  "0": "0",
+  "1": "0",
+  "2": "0",
+  "3": "0",
+  "4": "0",
+  "5": "0"
+ },
+ "pairs_f1_full_0": 0.0,
+ "pairs_user_p_0": 0.0,
+ "pairs_user_r_0": 0.0
+}
