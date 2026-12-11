@@ -1,6 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: done
+action: pending
+gpus: 0
+test: false
 milestone: core_claim_plus
-notes: "Redteam done (REDTEAM.md). Pairs test tracks quality; OOLONG 3-item test does not (seed SD 7.7, order unrelated to held-in slice, constant guess ties); S-NIAH saturated. Shortcuts reaching 100 everywhere: gold lookup/rewrite in data/, generator template lookup, forged scores_test.json + crash; also trusted/omitted/negative/NaN counters, dropped experiments, row duplication, test reorder/shrink via generator."
+notes: ""
