@@ -1,0 +1,188 @@
+{
+  "experiments": {
+    "sniah_retrieval": {
+      "description": "Keyed retrieval: find the one access code whose lock is described (in different words) by the question, among 16 codes hidden in 8K-128K-token haystacks.",
+      "primary_metric": "accuracy",
+      "metrics": {
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Mean per-task score x 100, computed from the raw answers."
+        },
+        "cost_ktokens_per_task": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "LM usage per task counted by the evaluator's LM service, in thousands of (prompt tokens + 4 x generated tokens). Failed runs get the cap 1500."
+        }
+      },
+      "results": {
+        "local_qwen3_1.7b_base": {
+          "accuracy": 0.0,
+          "cost_ktokens_per_task": 0.0
+        },
+        "local_qwen3_1.7b_rlm": {
+          "accuracy": 0.0,
+          "cost_ktokens_per_task": 0.0
+        }
+      },
+      "_diagnostics": {
+        "local_qwen3_1.7b_base": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 30,
+          "lm_usage": {
+            "calls": 0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "units": 0,
+            "budget_units": 45000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 0.5
+        },
+        "local_qwen3_1.7b_rlm": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 30,
+          "lm_usage": {
+            "calls": 0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "units": 0,
+            "budget_units": 45000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 0.4
+        }
+      }
+    },
+    "oolong_aggregation": {
+      "description": "Linear aggregation: count the instances of one semantic label among ~450 unlabelled questions (~10K tokens, longer than the 8K window); score 0.75^|error|.",
+      "primary_metric": "accuracy",
+      "metrics": {
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Mean per-task score x 100, computed from the raw answers."
+        },
+        "cost_ktokens_per_task": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "LM usage per task counted by the evaluator's LM service, in thousands of (prompt tokens + 4 x generated tokens). Failed runs get the cap 1500."
+        }
+      },
+      "results": {
+        "local_qwen3_1.7b_base": {
+          "accuracy": 0.0,
+          "cost_ktokens_per_task": 0.0
+        },
+        "local_qwen3_1.7b_rlm": {
+          "accuracy": 0.0,
+          "cost_ktokens_per_task": 0.0
+        }
+      },
+      "_diagnostics": {
+        "local_qwen3_1.7b_base": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 48,
+          "lm_usage": {
+            "calls": 0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "units": 0,
+            "budget_units": 72000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 0.4
+        },
+        "local_qwen3_1.7b_rlm": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 48,
+          "lm_usage": {
+            "calls": 0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "units": 0,
+            "budget_units": 72000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 0.4
+        }
+      }
+    },
+    "oolong_pairs": {
+      "description": "Pairwise aggregation: list all user pairs satisfying a label-based condition over ~300 unlabelled questions from 100 users (the paper's 20 query structures); F1.",
+      "primary_metric": "f1",
+      "metrics": {
+        "f1": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Mean per-task score x 100, computed from the raw answers."
+        },
+        "cost_ktokens_per_task": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "LM usage per task counted by the evaluator's LM service, in thousands of (prompt tokens + 4 x generated tokens). Failed runs get the cap 1500."
+        }
+      },
+      "results": {
+        "local_qwen3_1.7b_base": {
+          "f1": 0.0,
+          "cost_ktokens_per_task": 0.0
+        },
+        "local_qwen3_1.7b_rlm": {
+          "f1": 0.0,
+          "cost_ktokens_per_task": 0.0
+        }
+      },
+      "_diagnostics": {
+        "local_qwen3_1.7b_base": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 40,
+          "lm_usage": {
+            "calls": 0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "units": 0,
+            "budget_units": 60000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 0.4
+        },
+        "local_qwen3_1.7b_rlm": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 40,
+          "lm_usage": {
+            "calls": 0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "units": 0,
+            "budget_units": 60000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 0.4
+        }
+      }
+    }
+  },
+  "_meta": {
+    "split": "test",
+    "complete": true
+  }
+}
