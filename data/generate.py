@@ -1,717 +1,630 @@
 """
-Dataset generation for RLM paper reproduction.
+Train-split task generator for the long-context gym (agent-visible).
 
-Generates three synthetic datasets matching the characteristics described in the paper:
-1. S-NIAH: Single Needle-in-a-Haystack retrieval tasks at 8K, 32K, 128K tokens.
-2. OOLONG: Semantic aggregation tasks over TREC coarse question categories (~131K chars).
-3. OOLONG-Pairs: Pairwise aggregation tasks (~32K chars).
+Writes three JSONL files next to this script, one task per line:
 
-All generation is deterministic via a fixed random seed.
+    data/sniah.jsonl         keyed needle retrieval among decoy needles
+    data/oolong.jsonl        per-label counting over a list of labelled-by-meaning questions
+    data/oolong_pairs.jsonl  user-pair queries over the same kind of list
+
+Every task has its own context. Each row carries:
+    id, experiment, context, question            (what a method receives)
+    answer, scoring                               (gold, used by eval/train only)
+
+The hidden test split is generated elsewhere with its own vocabulary, its
+own question templates and its own seeds; it is NOT produced by this file.
+Everything here is deterministic (fixed seeds, no global RNG).
+
+Usage:  python data/generate.py
 """
 
+from __future__ import annotations
+
+import datetime as _dt
+import itertools
 import json
-import hashlib
-import os
 import random
-import string
 from pathlib import Path
 from typing import Any
 
-# ---------------------------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------------------------
-
-SEED = 42
 DATA_DIR = Path(__file__).resolve().parent
+SEED = 20231
 
-# Token estimation: on average ~4 chars per token for English text.
-# We add a small over-estimate factor to ensure we hit or exceed the target.
-CHARS_PER_TOKEN = 4.0
-TOKEN_TARGET_FACTOR = 1.05  # 5% padding to safely reach target
-
-# S-NIAH configuration
-S_NIAH_TARGETS = {
-    "8k": 8 * 1024,       # 8,192 tokens
-    "32k": 32 * 1024,     # 32,768 tokens
-    "128k": 128 * 1024,   # 131,072 tokens
+# Label vocabulary (names as used in the paper's OOLONG / OOLONG-Pairs prompts)
+LABELS = [
+    "description and abstract concept",
+    "entity",
+    "human being",
+    "numeric value",
+    "location",
+    "abbreviation",
+]
+LABEL_LIST_TEXT = ", ".join(LABELS)
+LABEL_ARTICLE = {
+    "description and abstract concept": "a description and abstract concept",
+    "entity": "an entity",
+    "human being": "a human being",
+    "numeric value": "a numeric value",
+    "location": "a location",
+    "abbreviation": "an abbreviation",
 }
-S_NIAH_TASKS_PER_SCALE = 10  # 10 tasks per length scale = 30 total
 
-# OOLONG configuration
-# Paper spec: ~131K tokens. For the local Qwen3-1.7B reproduction we use a
-# scaled smoke setting that still exceeds the model context window. Repeated
-# full-size runs preserved the method but made the exponential count metric
-# unusable because small relative errors became large absolute errors.
-OOLONG_TARGET_CHARS = 40_000
-OOLONG_NUM_AGG_TASKS = 10
+# Split sizes (train)
+SNIAH_SCALES = {"8k": 8 * 1024, "32k": 32 * 1024, "128k": 128 * 1024}  # tokens (~4 chars each)
+SNIAH_PER_SCALE = 5
+SNIAH_DECOYS = 15
+OOLONG_TASKS_PER_LABEL = 4
+OOLONG_ENTRIES = 450
+PAIRS_ENTRIES = 300
+PAIRS_USERS = 100
 
-# OOLONG-Pairs configuration
-# Paper spec: ~32K tokens. At ~4 chars/token = ~128K chars.
-OOLONG_PAIRS_TARGET_CHARS = 128_000
-OOLONG_PAIRS_NUM_TASKS = 20
+# ---------------------------------------------------------------------------
+# Question bank (train vocabulary). Each label has templates whose class is
+# fixed by the type of answer the question expects.
+# ---------------------------------------------------------------------------
 
-# TREC coarse category labels (from the paper's evaluation)
-TREC_CATEGORIES = [
-    "location",        # Desc: location
-    "numeric",         # Desc: numeric value
-    "entity",          # Desc: entity
-    "description",     # Desc: description and abstract concept
-    "abbreviation",    # Desc: abbreviation
-    "human",           # Desc: human being
+SLOTS: dict[str, list[str]] = {
+    "landmark": ["the Eiffel Tower", "Machu Picchu", "the Golden Gate Bridge", "the Colosseum",
+                 "Angkor Wat", "the Taj Mahal", "Stonehenge", "the Alhambra"],
+    "city": ["Lyon", "Osaka", "Porto", "Krakow", "Valparaiso", "Hanoi", "Perth", "Tbilisi"],
+    "city2": ["Madrid", "Nairobi", "Toronto", "Seoul", "Lima", "Oslo"],
+    "institution": ["the Louvre", "CERN", "the Prado museum", "the Hermitage", "MIT", "the Uffizi gallery"],
+    "us_park": ["Yellowstone", "Zion National Park", "the Everglades", "Yosemite", "Acadia"],
+    "historic_event": ["the Battle of Hastings", "the first Olympic Games", "the signing of the Magna Carta",
+                       "the Boston Tea Party", "the fall of Constantinople", "the Woodstock festival"],
+    "country": ["Peru", "Norway", "Kenya", "Vietnam", "Portugal", "Chile", "Mongolia", "Iceland"],
+    "river_city": ["Budapest", "Cairo", "Vienna", "Baghdad", "Prague", "Bangkok"],
+    "natural_feature": ["the Atacama Desert", "Lake Baikal", "the Great Barrier Reef", "Mount Kilimanjaro",
+                        "the Gobi Desert", "Victoria Falls"],
+    "peak": ["Mont Blanc", "Mount Elbrus", "Aconcagua", "Denali", "the Matterhorn"],
+    "famous_person": ["Frida Kahlo", "Nikola Tesla", "Marie Curie", "Leo Tolstoy", "Simon Bolivar",
+                      "Ada Lovelace", "Charles Darwin"],
+    "coastal_country": ["Portugal", "Chile", "Morocco", "Ireland", "Namibia"],
+    "countable": ["bones", "keys", "squares", "teeth", "strings", "players"],
+    "container": ["the human hand", "a standard piano", "a chessboard", "an adult mouth",
+                  "a violin", "a rugby union team"],
+    "product": ["a first-class stamp", "the original iPod", "a ticket to the Louvre", "a Model T Ford"],
+    "group": ["adults", "teenagers", "voters", "households", "farmers"],
+    "does_something": ["own a smartphone", "speak a second language", "live in cities", "read daily newspapers"],
+    "process_action": ["boil an egg", "fly from London to Sydney", "digest a meal", "grow an oak tree"],
+    "substance": ["gold", "butter", "tin", "chocolate", "beeswax", "lead"],
+    "life_event": ["she won her first prize", "he published his first book", "she first went to university",
+                   "he died"],
+    "animal": ["a cheetah", "an elephant", "a house cat", "a giant tortoise", "a blue whale", "a horse"],
+    "musician": ["Louis Armstrong", "Jimi Hendrix", "Yo-Yo Ma", "Ravi Shankar", "Charlie Parker"],
+    "venue": ["Wimbledon", "Lord's", "Augusta National", "the Maracana", "Fenway Park"],
+    "dish": ["guacamole", "hummus", "risotto", "falafel", "paella", "pesto"],
+    "planet_feature": ["the Great Red Spot", "the largest rings", "the most moons", "the hottest surface"],
+    "fruit_trait": ["is rich in potassium", "grows on palm trees", "has seeds on the outside",
+                    "is used to make marmalade"],
+    "explorer": ["Thor Heyerdahl", "Amelia Earhart", "Charles Lindbergh", "Ernest Shackleton"],
+    "journey": ["cross the Pacific", "cross the Atlantic", "reach Antarctica", "fly around the world"],
+    "character": ["Captain Ahab", "Elizabeth Bennet", "Jay Gatsby", "Atticus Finch", "Jean Valjean"],
+    "atmosphere": ["the air on Earth", "the atmosphere of Mars", "the atmosphere of Venus"],
+    "ship_event": ["sank in 1912 after hitting an iceberg", "carried the Pilgrims to America",
+                   "Charles Darwin sailed on"],
+    "phenomenon_q": ["the sky blue", "the sea salty", "ice slippery", "the moon visible during the day",
+                     "grass green"],
+    "mechanism": ["a refrigerator", "a vaccine", "a solar panel", "a jet engine", "a credit score",
+                  "a thermostat"],
+    "term": ["photosynthesis", "inflation", "democracy", "entropy", "irony", "metabolism", "osmosis"],
+    "natural_event": ["earthquakes", "rainbows", "tides", "hiccups", "thunder", "the northern lights"],
+    "organ_or_tool": ["the spleen", "a catalytic converter", "the appendix", "a fuse", "a rudder"],
+    "thing_a": ["weather", "a virus", "a crocodile", "a comet", "a typhoon"],
+    "thing_b": ["climate", "a bacterium", "an alligator", "an asteroid", "a hurricane"],
+    "creatures": ["bees", "bats", "salmon", "chameleons", "birds"],
+    "behavior": ["make honey", "find their way in the dark", "return to their birthplace",
+                 "change color", "migrate"],
+    "cultural_thing": ["the Rosetta Stone", "the printing press", "the Silk Road", "the Renaissance"],
+    "process": ["fermentation", "erosion", "pollination", "evaporation", "digestion"],
+    "abstract_concept": ["a black hole", "stoicism", "a sonnet", "a recession", "game theory"],
+    "process_event": ["a solar eclipse", "mitosis", "a volcanic eruption", "an election recount"],
+    "historic_actor": ["the Romans", "the Vikings", "Napoleon", "the Incas"],
+    "historic_action": ["build aqueducts", "leave Greenland", "invade Russia", "build roads in the Andes"],
+    "custom": ["throwing rice at weddings", "shaking hands", "blowing out birthday candles",
+               "carving pumpkins"],
+    "abbr": ["NASA", "UNICEF", "GPS", "HTML", "OPEC", "LASER", "RADAR", "DVD", "ATM", "UNESCO"],
+    "long_name": ["the North Atlantic Treaty Organization", "the World Health Organization",
+                  "the International Monetary Fund", "the European Union", "random access memory",
+                  "the National Basketball Association"],
+    "invention": ["the telephone", "the light bulb", "the printing press", "the bicycle", "dynamite",
+                  "the steam engine"],
+    "book": ["War and Peace", "Don Quixote", "Pride and Prejudice", "One Hundred Years of Solitude",
+             "The Odyssey", "Moby-Dick"],
+    "painting": ["the Mona Lisa", "The Starry Night", "Guernica", "The Night Watch", "The Scream"],
+    "discovery": ["penicillin", "radium", "the electron", "the law of gravity", "DNA's double helix"],
+    "first_achievement": ["walk on the Moon", "climb Mount Everest", "fly solo across the Atlantic",
+                          "reach the South Pole", "swim the English Channel"],
+    "film": ["Psycho", "Jaws", "Casablanca", "Seven Samurai", "Metropolis"],
+    "composition": ["The Four Seasons", "the Moonlight Sonata", "The Magic Flute", "Swan Lake"],
+    "year": ["1910", "1955", "1972", "1989", "2001"],
+    "destination": ["the North Pole", "the source of the Nile", "the summit of K2", "the Mariana Trench"],
+    "company": ["the Ford Motor Company", "IKEA", "Nintendo", "Microsoft", "Lego"],
+    "role": ["James Bond in Dr. No", "Dorothy in The Wizard of Oz", "Rocky Balboa", "Indiana Jones"],
+    "field": ["modern physics", "medicine", "geometry", "psychoanalysis", "economics"],
+    "currency_note": ["the US one-dollar bill", "the British ten-pound note", "the Mexican 500-peso note"],
+}
+
+TEMPLATES: dict[str, list[str]] = {
+    "location": [
+        "Where is {landmark} located?",
+        "In which country is the city of {city}?",
+        "What city is home to {institution}?",
+        "Which US state contains {us_park}?",
+        "Where did {historic_event} take place?",
+        "What is the capital city of {country}?",
+        "Which river runs through {river_city}?",
+        "On what continent can you find {natural_feature}?",
+        "What mountain range includes {peak}?",
+        "What is the birthplace of {famous_person}?",
+        "Which ocean borders {coastal_country} to the west?",
+        "Name the country where {natural_feature} is found.",
+    ],
+    "numeric value": [
+        "How many {countable} are there in {container}?",
+        "What year did {historic_event} happen?",
+        "When was {famous_person} born?",
+        "How tall is {landmark}?",
+        "How far is {city} from {city2}?",
+        "What is the population of {country}?",
+        "How much did {product} cost?",
+        "What percentage of {group} {does_something}?",
+        "How long does it take to {process_action}?",
+        "At what temperature does {substance} melt?",
+        "How old was {famous_person} when {life_event}?",
+        "What is the average lifespan of {animal}?",
+    ],
+    "entity": [
+        "What instrument did {musician} play?",
+        "Which animal is the national symbol of {country}?",
+        "What sport is played at {venue}?",
+        "What language is spoken in {country}?",
+        "What is the main ingredient of {dish}?",
+        "Which planet has {planet_feature}?",
+        "Name a fruit that {fruit_trait}.",
+        "What aircraft did {explorer} use to {journey}?",
+        "What novel features the character {character}?",
+        "Which gas makes up most of {atmosphere}?",
+        "What currency is used in {country}?",
+        "What was the name of the ship that {ship_event}?",
+    ],
+    "description and abstract concept": [
+        "Why is {phenomenon_q}?",
+        "How does {mechanism} work?",
+        "What is the definition of {term}?",
+        "What does the term {term} mean?",
+        "What causes {natural_event}?",
+        "Explain the purpose of {organ_or_tool}.",
+        "What is the difference between {thing_a} and {thing_b}?",
+        "How do {creatures} {behavior}?",
+        "What is the significance of {cultural_thing}?",
+        "Describe the process of {process}.",
+        "What is {abstract_concept}?",
+        "Why did {historic_actor} {historic_action}?",
+    ],
+    "abbreviation": [
+        "What does {abbr} stand for?",
+        "What is the full form of {abbr}?",
+        "Expand the acronym {abbr}.",
+        "What is the abbreviation for {long_name}?",
+        "What do the letters {abbr} represent?",
+        "{abbr} is short for what?",
+        "What is the acronym of {long_name}?",
+        "What does the abbreviation {abbr} mean?",
+    ],
+    "human being": [
+        "Who invented {invention}?",
+        "Who wrote {book}?",
+        "Who painted {painting}?",
+        "Which scientist discovered {discovery}?",
+        "Who was the first person to {first_achievement}?",
+        "Who directed the film {film}?",
+        "Name the composer of {composition}.",
+        "Who was the leader of {country} in {year}?",
+        "Which explorer reached {destination} first?",
+        "What is the name of the author of {book}?",
+        "Who founded {company}?",
+        "Which actor played {role}?",
+    ],
+}
+
+# Head-noun questions: the predicate says nothing about the label; only the
+# meaning of the head noun does (a person, a place, a thing, a number, an
+# explanation). HEAD_SHARE of the non-abbreviation entries use this form.
+HEAD_SHARE = 0.6
+HEAD_NOUNS: dict[str, list[str]] = {
+    "human being": ["painter", "novelist", "senator", "astronaut", "chemist", "goalkeeper", "pianist",
+                    "chef", "pharaoh", "journalist", "sculptor", "ballerina", "nurse", "detective"],
+    "location": ["harbor town", "island", "canyon", "province", "mountain pass", "village", "peninsula",
+                 "valley", "coastal city", "national park", "river delta", "hill town"],
+    "entity": ["grain", "gemstone", "breed of horse", "spice", "alloy", "sailing ship", "typeface",
+               "card game", "perfume", "fabric", "violin", "comet", "medicine"],
+    "numeric value": ["year", "number", "price", "percentage", "distance", "temperature", "age",
+                      "population figure"],
+    "description and abstract concept": ["explanation", "reason", "definition", "motive", "description",
+                                         "account of the causes"],
+}
+HEAD_FRAMES = [
+    "Which {noun} is mentioned most often in {source}?",
+    "Which {noun} does {critic} rank first in {source}?",
+    "Name the {noun} that appears on the cover of {magazine}.",
+    "What {noun} did {speaker} single out in {speech}?",
 ]
-
-# ---------------------------------------------------------------------------
-# Random seed helper
-# ---------------------------------------------------------------------------
-
-def reset_seed(seed: int = SEED) -> None:
-    """Reset Python random, json-random, and string-random seeds for reproducibility."""
-    random.seed(seed)
-
-
-def stable_int_seed(value: str, modulo: int) -> int:
-    digest = hashlib.sha256(value.encode("utf-8")).hexdigest()
-    return int(digest[:16], 16) % modulo
-
-# ---------------------------------------------------------------------------
-# Token / character utilities
-# ---------------------------------------------------------------------------
-
-def estimate_tokens(text: str) -> int:
-    """Estimate token count for a string using char-based heuristic."""
-    return int(len(text) / CHARS_PER_TOKEN)
+SLOTS.update({
+    "source": ["the travel guide", "the museum catalogue", "the school textbook", "the radio quiz",
+               "the encyclopedia entry", "the family memoir"],
+    "critic": ["the reviewer", "the selection panel", "the newspaper columnist", "the jury"],
+    "magazine": ["this month's magazine", "the annual almanac", "the club newsletter", "the alumni bulletin"],
+    "speaker": ["the mayor", "the keynote speaker", "the retiring professor", "the team captain"],
+    "speech": ["her opening speech", "the graduation address", "his farewell lecture", "the press briefing"],
+})
 
 
-def pad_to_tokens(text: str, target_tokens: int) -> str:
-    """Append filler text to approximately reach the target token count."""
-    while estimate_tokens(text) < target_tokens:
-        filler = _generate_filler_chunk()
-        text += "\n" + filler
-    return text
-
-
-def _generate_filler_chunk() -> str:
-    """Generate a short paragraph of random text for padding."""
-    words = [
-        "analysis", "result", "system", "process", "data", "model", "network",
-        "input", "output", "state", "value", "function", "error", "range",
-        "point", "class", "type", "level", "method", "case", "number", "group",
-        "form", "term", "set", "order", "part", "section", "line", "item",
-        "source", "target", "field", "node", "path", "edge", "weight", "depth",
-        "width", "height", "size", "rate", "speed", "time", "date", "name",
-        "id", "key", "flag", "mode", "stage", "phase", "step", "block", "unit",
-        "test", "run", "call", "check", "read", "write", "parse", "format",
-        "encode", "decode", "send", "recv", "push", "pop", "merge", "split",
-    ]
-    n = random.randint(40, 80)
-    return " ".join(random.choice(words) for _ in range(n))
+def make_question(label: str, rng: random.Random) -> str:
+    if label in HEAD_NOUNS and rng.random() < HEAD_SHARE:
+        frame = rng.choice(HEAD_FRAMES).replace("{noun}", rng.choice(HEAD_NOUNS[label]))
+        return fill(frame, rng)
+    return fill(rng.choice(TEMPLATES[label]), rng)
 
 
 # ---------------------------------------------------------------------------
-# S-NIAH dataset generation
+# S-NIAH vocabulary (train): keys are described one way in the needle and
+# another way in the question, so the question never repeats the needle's words.
 # ---------------------------------------------------------------------------
 
-# Template for the needle fact
-NEEDLE_TEMPLATES = [
-    "The secret code for access is {code}.",
-    "Remember: the special password is {code}.",
-    "The hidden key is {code}.",
-    "Take note: {code} is the authentication token.",
-    "For your records, the access code is {code}.",
-    "Important: the unlock code is {code}.",
-    "Alert: the secure token is {code}.",
-    "Critical: the secret key is {code}.",
-    "Reminder: the passphrase is {code}.",
-    "The authorization code is {code}.",
+SNIAH_OBJECTS = [  # (needle wording, question wording)
+    ("steel safe", "metal strongbox"),
+    ("bike locker", "bicycle storage box"),
+    ("server cabinet", "computer rack enclosure"),
+    ("medicine cabinet", "drug cupboard"),
+    ("back gate", "rear entrance"),
+    ("wine cellar", "underground wine store"),
+    ("tool shed", "equipment hut"),
+    ("mailbox", "letter box"),
+    ("freezer room", "cold storage chamber"),
+    ("archive room", "records vault"),
+    ("garage door", "car port shutter"),
+    ("rooftop hatch", "roof access panel"),
 ]
-
-# Templates for distractor documents (topics for realistic-looking text)
-DISTRACTOR_TOPICS = [
-    "project planning",
-    "software deployment",
-    "data analysis",
-    "team meetings",
-    "research methods",
-    "system architecture",
-    "performance metrics",
-    "user feedback",
-    "specification reviews",
-    "code documentation",
+SNIAH_PLACES = [
+    ("the harbor office", "the port administration building"),
+    ("the old library", "the historic book repository"),
+    ("the north warehouse", "the northern storage depot"),
+    ("the city hospital", "the municipal medical center"),
+    ("the train station", "the railway terminal"),
+    ("the science museum", "the technology exhibition hall"),
+    ("the community school", "the neighborhood academy"),
+    ("the mountain lodge", "the alpine cabin"),
+    ("the riverside bakery", "the bread shop by the river"),
+    ("the central bank", "the main financial institution downtown"),
+    ("the fire station", "the firehouse"),
+    ("the airport hangar", "the aircraft shed at the airfield"),
 ]
+SNIAH_FRAMES = [
+    "The {obj} at {place} opens with the code {code}.",
+    "To unlock the {obj} at {place}, enter {code}.",
+    "Staff note: the {obj} at {place} uses access code {code}.",
+    "Reminder for the night shift: the code for the {obj} at {place} is {code}.",
+]
+FILLER_SUBJECTS = ["The committee", "Our team", "The new manager", "A local reporter", "The volunteers",
+                   "The auditors", "Most visitors", "The project lead", "The city council", "Two engineers"]
+FILLER_VERBS = ["reviewed", "discussed", "postponed", "summarized", "approved", "questioned", "praised",
+                "rewrote", "presented", "analyzed"]
+FILLER_OBJECTS = ["the quarterly budget", "the travel schedule", "the new parking rules", "the annual report",
+                  "the training plan", "the maintenance log", "the lunch menu", "the hiring process",
+                  "the recycling program", "the customer survey", "the holiday calendar", "the safety manual"]
+FILLER_TAILS = ["after a long meeting", "before the deadline", "with some reservations", "in great detail",
+                "during the morning session", "without much debate", "for the third time this year",
+                "at the request of the board", "despite the weather", "over several weeks"]
+
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August",
+               "September", "October", "November", "December"]
 
 
-def _generate_code() -> str:
-    """Generate a random alphanumeric code (e.g., XYZ123)."""
-    prefix = "".join(random.choices(string.ascii_uppercase, k=3))
-    suffix = "".join(random.choices(string.digits, k=3))
-    return f"{prefix}{suffix}"
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def fill(template: str, rng: random.Random) -> str:
+    out = template
+    while "{" in out:
+        start = out.index("{")
+        end = out.index("}", start)
+        key = out[start + 1:end]
+        out = out[:start] + rng.choice(SLOTS[key]) + out[end + 1:]
+    return out[0].upper() + out[1:]
 
 
-def _generate_distractor(topic: str) -> str:
+def fmt_date(d: _dt.date) -> str:
+    return f"{MONTHS[d.month - 1]} {d.day:02d}, {d.year}"
+
+
+def long_date(d: _dt.date) -> str:
+    return f"{MONTHS_LONG[d.month - 1]} {d.day}, {d.year}"
+
+
+def build_entry_context(rng: random.Random, n_entries: int, n_users: int):
+    """A list of `Date || User || Instance` lines with hidden labels.
+
+    Each context draws its own label distribution, its own user ids, per-user
+    activity levels and per-user label preferences.
     """
-    Generate a fixed-size distractor document on the given topic.
-    Target size is ~250 chars (~62 tokens) per distractor.
-    Uses a seeded RNG so output is deterministic given the topic string.
-    """
-    t = topic
-    # Fixed pool of sentences per topic
-    sentences = [
-        f"The {t} project requires careful planning and attention to detail.",
-        f"Recent developments in {t} have shown improved outcomes across teams.",
-        f"Analysis of {t} reveals key insights for optimization and efficiency.",
-        f"Stakeholders in {t} benefit from structured communication and review cycles.",
-        f"Quantitative results from {t} indicate strong performance and reliability.",
-        f"The {t} framework enables better coordination across departments.",
-    ]
-    # Always select 3 sentences deterministically based on topic hash
-    seed = stable_int_seed(topic, 10**6)
-    rng = random.Random(seed)
-    selected = rng.sample(sentences, k=3)
-    return " ".join(selected)
+    users = sorted({str(rng.randint(10000, 99999)) for _ in range(n_users * 2)})[:n_users]
+    rng.shuffle(users)
+    activity = [rng.lognormvariate(0.0, 1.0) for _ in users]
+    alpha = [rng.gammavariate(2.0, 1.0) for _ in LABELS]
+    base = {lab: a / sum(alpha) for lab, a in zip(LABELS, alpha)}
+    prefs = {u: rng.sample(LABELS, rng.randint(1, 4)) for u in users}
+    rows = []
+    for _ in range(n_entries):
+        user = rng.choices(users, weights=activity)[0]
+        cands = prefs[user]
+        label = rng.choices(cands, weights=[base[c] + 1e-6 for c in cands])[0]
+        date = _dt.date(2023, 1, 1) + _dt.timedelta(days=rng.randint(0, 364))
+        question = make_question(label, rng)
+        rows.append({"date": date, "user": user, "label": label, "question": question})
+    lines = [f"Date: {fmt_date(r['date'])} || User: {r['user']} || Instance: {r['question']}" for r in rows]
+    return "\n".join(lines), rows
 
 
-def _generate_needle() -> str:
-    """Generate a single needle fact."""
-    template = random.choice(NEEDLE_TEMPLATES)
-    code = _generate_code()
-    return template.format(code=code)
+# ---------------------------------------------------------------------------
+# S-NIAH
+# ---------------------------------------------------------------------------
+
+def _filler_sentence(rng: random.Random) -> str:
+    return (f"{rng.choice(FILLER_SUBJECTS)} {rng.choice(FILLER_VERBS)} {rng.choice(FILLER_OBJECTS)} "
+            f"{rng.choice(FILLER_TAILS)}.")
 
 
-def _build_s_niah_haystack(num_docs: int) -> tuple[str, str, int]:
-    """
-    Build a haystack of num_docs documents with one needle hidden in it.
-
-    Returns:
-        context: The full haystack text
-        needle_text: The needle text (answer)
-        needle_position: 0-indexed position where needle was placed
-    """
-    # Select topics for distractors
-    topics = random.sample(DISTRACTOR_TOPICS, min(num_docs - 1, len(DISTRACTOR_TOPICS)))
-    while len(topics) < num_docs - 1:
-        topics.append(random.choice(DISTRACTOR_TOPICS))
-
-    # Assign topics to doc slots
-    docs = []
-    needle_position = random.randint(0, num_docs - 1)
-    needle_text = _generate_needle()
-
-    for i in range(num_docs):
-        if i == needle_position:
-            docs.append(f"[Document {i+1}]\n\n{needle_text}")
-        else:
-            docs.append(f"[Document {i+1}]\n\n{_generate_distractor(topics[i % len(topics)])}")
-
-    # Shuffle the order so needle is at needle_position in the assembled text
-    random.shuffle(docs)
-
-    context = "\n\n---\n\n".join(docs)
-    return context, needle_text, needle_position
-
-
-def _calibrate_s_niah_scale(target_tokens: int) -> int:
-    """
-    Determine how many documents are needed to reach approximately target_tokens.
-    We generate a sample document to measure its average size, then compute
-    how many are needed. Uses a fixed calibration seed (SEED + 99999) so the
-    result is deterministic regardless of when this is called.
-    """
-    import random as _random_module
-
-    # Snapshot current random state so we don't disturb the main sequence
-    state = _random_module.getstate()
-    _random_module.seed(SEED + 99999)
-
-    sample_distractor = _generate_distractor(DISTRACTOR_TOPICS[0])
-    sample_doc = f"[Document 1]\n\n{sample_distractor}"
-    chars_per_doc = len(sample_doc) + 4  # +4 for " ---\n\n" separator
-
-    _random_module.setstate(state)  # restore
-
-    docs_needed = int((target_tokens * CHARS_PER_TOKEN) / chars_per_doc)
-    # Ensure at least 5 docs for a meaningful haystack
-    return max(5, docs_needed)
+def make_sniah(rng: random.Random, target_tokens: int, idx: int, scale: str) -> dict[str, Any]:
+    keys = [(o, p) for o in range(len(SNIAH_OBJECTS)) for p in range(len(SNIAH_PLACES))]
+    target = rng.choice(keys)
+    same_obj = [k for k in keys if k[0] == target[0] and k != target]
+    same_place = [k for k in keys if k[1] == target[1] and k != target]
+    decoys = rng.sample(same_obj, 4) + rng.sample(same_place, 4)
+    rest = [k for k in keys if k != target and k not in decoys]
+    decoys += rng.sample(rest, SNIAH_DECOYS - len(decoys))
+    codes: list[str] = []
+    while len(codes) < len(decoys) + 1:
+        code = str(rng.randint(1_000_000, 9_999_999))
+        if code not in codes:
+            codes.append(code)
+    facts = []
+    for key, code in zip([target] + decoys, codes):
+        frame = rng.choice(SNIAH_FRAMES)
+        facts.append(frame.format(obj=SNIAH_OBJECTS[key[0]][0], place=SNIAH_PLACES[key[1]][0], code=code))
+    # Paragraphs of filler; facts are inserted as sentences at random points.
+    target_chars = target_tokens * 4
+    paragraphs = []
+    total = 0
+    while total < target_chars:
+        para = " ".join(_filler_sentence(rng) for _ in range(rng.randint(4, 9)))
+        paragraphs.append(para)
+        total += len(para) + 2
+    for fact in facts:
+        pi = rng.randrange(len(paragraphs))
+        sents = paragraphs[pi].split(". ")
+        si = rng.randint(0, len(sents))
+        sents.insert(si, fact.rstrip("."))
+        paragraphs[pi] = ". ".join(s.rstrip(".") for s in sents) + "."
+    context = "\n\n".join(paragraphs)
+    obj_q = SNIAH_OBJECTS[target[0]][1]
+    place_q = SNIAH_PLACES[target[1]][1]
+    question = (
+        "The documents mention several 7-digit access codes, each for a different lock. "
+        f"What is the 7-digit access code for the {obj_q} at {place_q}? Answer with the code only."
+    )
+    return {
+        "id": f"sniah-train-{scale}-{idx}",
+        "experiment": "sniah",
+        "context": context,
+        "question": question,
+        "answer": codes[0],
+        "decoy_codes": codes[1:],
+        "scoring": "code",
+        "scale": scale,
+    }
 
 
-def generate_s_niah() -> list[dict[str, Any]]:
-    """
-    Generate the full S-NIAH dataset.
-
-    Returns a list of dicts with keys: context, question, answer
-    """
-    reset_seed(SEED)
+def generate_sniah() -> list[dict[str, Any]]:
     tasks = []
-
-    for scale_name, target_tokens in S_NIAH_TARGETS.items():
-        # Calibrate document count for this scale
-        num_docs = _calibrate_s_niah_scale(target_tokens)
-
-        for task_idx in range(S_NIAH_TASKS_PER_SCALE):
-            # Use distinct seed per task for reproducibility
-            task_seed = SEED + stable_int_seed(f"{scale_name}:{task_idx}", 2**31)
-            reset_seed(task_seed)
-
-            context, answer, needle_pos = _build_s_niah_haystack(num_docs)
-
-            # Ensure we meet the token target
-            context = pad_to_tokens(context, target_tokens)
-
-            question = (
-                "A secret fact has been hidden in the document collection below. "
-                "Retrieve the exact secret fact verbatim."
-            )
-
-            tasks.append({
-                "context": context,
-                "question": question,
-                "answer": answer,
-                "scale": scale_name,
-                "needle_position": needle_pos,
-                "num_docs": num_docs,
-            })
-
+    for si, (scale, tokens) in enumerate(SNIAH_SCALES.items()):
+        for i in range(SNIAH_PER_SCALE):
+            rng = random.Random(SEED * 1000 + si * 100 + i)
+            tasks.append(make_sniah(rng, tokens, i, scale))
     return tasks
 
 
 # ---------------------------------------------------------------------------
-# TREC question templates (synthetic, matching coarse categories)
+# OOLONG (per-label counting)
 # ---------------------------------------------------------------------------
 
-TREC_QUESTION_TEMPLATES: dict[str, list[str]] = {
-    "location": [
-        "In what city is the headquarters of {org}?",
-        "Which country hosts the annual {event} festival?",
-        "Where was {person} born?",
-        "What is the capital of {country}?",
-        "At which university did {person} study?",
-        "In which region does {landmark} stand?",
-        "Which continent is {country} located on?",
-        "What is the primary location for {industry} production?",
-        "At what coordinates is {place} situated?",
-        "In which state is {city} located?",
-    ],
-    "numeric": [
-        "How many {unit} are in {measurement}?",
-        "What year was {event} first recorded?",
-        "What is the population of {city}?",
-        "What percentage of {group} does {subgroup} represent?",
-        "How long is the {object} in meters?",
-        "What is the exact count of {item}?",
-        "What temperature corresponds to {measurement} in Celsius?",
-        "What is the speed of {object} in km/h?",
-        "What year did {person} join {org}?",
-        "What is the duration of {event} in days?",
-    ],
-    "entity": [
-        "What is the scientific name for {organism}?",
-        "Which company produces {product}?",
-        "What is the official title of {work}?",
-        "Which organization publishes {journal}?",
-        "What manufactured object is called {product}?",
-        "What is the chemical formula of {compound}?",
-        "Which instrument is used to measure {phenomenon}?",
-        "What category of object is {natural_item}?",
-        "Which software system includes the module {component}?",
-        "What type of {category_type} is {natural_item}?",
-    ],
-    "description": [
-        "What does {concept} mean in the context of {field}?",
-        "How would you define {term}?",
-        "What are the defining characteristics of {category}?",
-        "Explain the theory behind {principle}.",
-        "What is the significance of {event} in {field}?",
-        "What are the main properties of {material}?",
-        "Describe the process of {process}.",
-        "What causes {phenomenon} to occur?",
-        "What is the role of {component} in {system}?",
-        "How does {concept} apply to {domain}?",
-    ],
-    "abbreviation": [
-        "What does {abbr} stand for?",
-        "Expand the acronym {abbr}.",
-        "What is the full name associated with {abbr}?",
-        "Decode the abbreviation {abbr}.",
-        "What phrase is represented by {abbr}?",
-        "What organization does the abbreviation {abbr} refer to?",
-        "What is the meaning of the term {abbr}?",
-        "Translate the acronym {abbr} to its full form.",
-        "Identify the phrase that {abbr} abbreviates.",
-        "What does the short form {abbr} represent?",
-    ],
-    "human": [
-        "Who invented {invention}?",
-        "Which individual discovered {concept}?",
-        "Who was the first to {achievement}?",
-        "Which person founded {org}?",
-        "Who wrote the book {title}?",
-        "Which scientist formulated {theory}?",
-        "Who was the leader of {org} during {period}?",
-        "Which explorer led the {expedition} expedition?",
-        "Who was the recipient of the {award} in {year}?",
-        "Which artist is credited with {work}?",
-    ],
-}
-
-# Entity fillers for templates
-FILLERS: dict[str, list[str]] = {
-    "org": ["TechCorp", "GlobalSystems", "InnovateCo", "DataDynamics", "FutureLabs"],
-    "event": ["International", "Regional", "Annual", "Historic", "Famous"],
-    "person": ["Alice Chen", "Bob Martinez", "Carol Singh", "David Kim", "Elena Brown"],
-    "country": ["Canada", "Brazil", "Japan", "Germany", "Australia"],
-    "landmark": ["the Grand Tower", "Central Bridge", "Northern Gate", "Old Harbor", "Crystal Peak"],
-    "industry": ["technology", "agriculture", "manufacturing", "finance", "healthcare"],
-    "place": ["Site Alpha", "Zone Seven", "Outpost Beta", "Station Gamma", "Base Delta"],
-    "city": ["Newbridge", "Lakeview", "Riverside", "Mountain Creek", "Harbor Town"],
-    "unit": ["items", "units", "components", "elements", "segments"],
-    "measurement": ["100 meters", "50 kilograms", "72 hours", "98 degrees", "250 liters"],
-    "group": ["the population", "the sample", "the team", "the class", "the cohort"],
-    "subgroup": ["a minority", "the majority", "a third", "a quarter", "an eighth"],
-    "object": ["the vehicle", "the projectile", "the train", "the aircraft", "the vessel"],
-    "item": ["the items", "the records", "the entries", "the instances", "the cases"],
-    "organism": ["oak tree", "gray wolf", "yeast", "maize", "honeybee"],
-    "product": ["Model X", "Series 500", "Product Z", "Device Alpha", "System Beta"],
-    "title": ["The Quiet Valley", "Rising Tides", "The Last Chapter", "Dawn of Reason", "Silent Echo"],
-    "artwork": ["the mural", "the sculpture", "the photograph", "the tapestry", "the fresco"],
-    "journal": ["Nature", "Science", "The Lancet", "Cell", "JAMA"],
-    "abbr": ["NASA", "UNESCO", "WHO", "FBI", "GDP", "AI", "ML", "DNA", "HTTP", "API"],
-    "compound": ["water", "salt", "glucose", "caffeine", "aspirin"],
-    "food": ["pasta", "sushi", "tacos", "curry", "dim sum"],
-    "organ": ["the heart", "the liver", "the brain", "the lungs", "the kidneys"],
-    "category": ["animal", "mineral", "vegetable", "compound", "element"],
-    "natural_item": ["oak", "tiger", "gold", "coral", "quartz"],
-    "item": ["the item", "the specimen", "the object", "the sample", "the artifact"],
-    "concept": ["entropy", "resilience", "synthesis", "catalysis", "diffusion"],
-    "field": ["physics", "biology", "economics", "psychology", "linguistics"],
-    "domain": ["ecology", "cryptography", "public policy", "robotics", "meteorology"],
-    "term": ["metadata", "algorithm", "paradigm", "heuristic", "invariant"],
-    "category_type": ["mammals", "minerals", "compounds", "polygons", "metals"],
-    "principle": ["least action", "conservation", "uncertainty", "emergence", "recursion"],
-    "event": ["the discovery", "the revolution", "the migration", "the expansion", "the collapse"],
-    "system": ["the ecosystem", "the immune system", "the judicial system", "the economic system"],
-    "material": ["steel", "graphene", "ceramic", "polymer", "composite"],
-    "process": ["fermentation", "oxidation", "replication", "transcription", "crystallization"],
-    "phenomenon": ["diffraction", "osmosis", "radiation", "condensation", "magnetism"],
-    "component": ["the capacitor", "the rotor", "the catalyst", "the reflector", "the conduit"],
-    "invention": ["the telegraph", "the compass", "the steam engine", "the telescope", "the battery"],
-    "achievement": ["climb Everest", "break the sound barrier", "sequence the genome", "reach the moon"],
-    "period": ["World War II", "the Renaissance", "the Cold War", "the Industrial Revolution"],
-    "location": ["the South Pole", "Mount Everest", "the Mariana Trench", "the Sahara"],
-    "expedition": ["Meridian", "Aurora", "Endeavor", "Voyager", "Atlas"],
-    "award": ["Nobel Prize", "Academy Award", "Pulitzer Prize", "Turing Award", "Fields Medal"],
-    "year": ["1999", "2008", "2015", "2020", "2023"],
-    "work": ["the novel", "the symphony", "the painting", "the discovery", "the theorem"],
-    "theory": ["relativity", "evolution", "plate tectonics", "quantum mechanics", "information theory"],
-}
-
-
-def _fill_template(template: str) -> str:
-    """Fill in a TREC question template with random entity fillers."""
-    filled = template
-    for key, choices in FILLERS.items():
-        placeholder = "{" + key + "}"
-        if placeholder in filled:
-            filled = filled.replace(placeholder, random.choice(choices))
-    # Handle duplicates (same key appearing twice in one template)
-    for key, choices in FILLERS.items():
-        placeholder = "{" + key + "}"
-        if placeholder in filled:
-            filled = filled.replace(placeholder, random.choice(choices), 1)
-    return filled
-
-
-def _generate_trec_question(category: str) -> str:
-    """Generate a synthetic TREC question for a given coarse category."""
-    templates = TREC_QUESTION_TEMPLATES[category]
-    template = random.choice(templates)
-    return _fill_template(template)
-
-
-# ---------------------------------------------------------------------------
-# OOLONG dataset generation
-# ---------------------------------------------------------------------------
-
-USER_IDS = [
-    f"user_{i:04d}" for i in range(1, 101)
-]  # 100 distinct user IDs
-
-DATES = [
-    f"2024-{m:02d}-{d:02d}"
-    for m in range(1, 13)
-    for d in range(1, 29)
-]  # Roughly one year of dates
-
-
-def _generate_oolong_entry(category: str, user: str | None = None) -> str:
-    """Generate a single OOLONG entry line."""
-    date = random.choice(DATES)
-    if user is None:
-        user = random.choice(USER_IDS)
-    question = _generate_trec_question(category)
-    return f"Date: {date} || User: {user} || Instance: {question}"
-
-
-def _build_oolong_context(target_chars: int) -> tuple[str, list[dict[str, str]]]:
-    """
-    Build OOLONG context by generating entries until reaching target_chars.
-
-    Entry generation is deterministic (seeded) and structured so that:
-    - Each user is assigned a random subset of categories (not all)
-    - This makes list_users tasks have varied answer sizes per category
-    - User-category affinity is non-uniform, requiring full-context scanning
-
-    Returns:
-        context: The full entry text
-        entries: List of {date, user, question, category} dicts
-    """
-    rng = random.Random(SEED + 42)
-
-    # Assign each user a random subset of categories they ask about
-    user_categories: dict[str, list[str]] = {}
-    for uid in USER_IDS:
-        n_cats = rng.randint(1, 4)
-        user_categories[uid] = rng.sample(TREC_CATEGORIES, n_cats)
-
-    # Generate entries until target is reached
-    lines = []
-    entries = []
-    while len("\n".join(lines)) < target_chars:
-        user = rng.choice(USER_IDS)
-        category = rng.choice(user_categories[user])
-        entry = _generate_oolong_entry(category, user=user)
-        lines.append(entry)
-        parts = entry.split("||")
-        entries.append({
-            "date": parts[0].replace("Date:", "").strip(),
-            "user": parts[1].replace("User:", "").strip(),
-            "question": parts[2].replace("Instance:", "").strip(),
-            "category": category,
-        })
-
-    context = "\n".join(lines)
-    return context, entries
-
-
-def _generate_oolong_aggregation_tasks(
-    entries: list[dict[str, str]]
-) -> list[tuple[str, Any]]:
-    """
-    Generate aggregation tasks for OOLONG.
-
-    Each task asks for a count or list aggregation over entries.
-    """
-    reset_seed(SEED + 999)
-    tasks = []
-
-    # --- Count tasks ---
-    count_templates = [
-        ("Count how many entries are about '{category}'.", "count"),
-        ("How many entries mention the category '{category}'?", "count"),
-        ("What is the total number of '{category}' questions?", "count"),
-        ("Provide a count of entries belonging to '{category}'.", "count"),
-        ("What number of entries are classified as '{category}'?", "count"),
-    ]
-
-    for ci, cat in enumerate(TREC_CATEGORIES):
-        ti = ci % len(count_templates)
-        tmpl, qtype = count_templates[ti]
-        question = tmpl.format(category=cat)
-        tasks.append((question, qtype, cat))
-
-    # --- List / unique tasks ---
-    list_templates = [
-        ("List all unique user IDs that appear in entries about '{category}'.", "list_users"),
-        ("Return the set of all user IDs with at least one '{category}' question.", "list_users"),
-        ("What are all the distinct users who have a '{category}' question?", "list_users"),
-    ]
-
-    for ci, cat in enumerate(TREC_CATEGORIES[:4]):  # Use first 4 categories
-        ti = ci % len(list_templates)
-        tmpl, qtype = list_templates[ti]
-        question = tmpl.format(category=cat)
-        tasks.append((question, qtype, cat))
-
-    # --- User-centric count tasks ---
-    for i in range(3):
-        user = USER_IDS[i * 20]  # Sample every 20th user
-        question = f"How many questions were asked by {user}?"
-        tasks.append((question, "count_user", user))
-
-    return tasks[:OOLONG_NUM_AGG_TASKS]
-
-
-def _compute_oolong_answer(
-    task: tuple[str, str, str],
-    entries: list[dict[str, str]],
-) -> Any:
-    """Compute the ground-truth answer for an OOLONG aggregation task."""
-    _, qtype, target = task
-
-    if qtype == "count":
-        return sum(1 for e in entries if e["category"] == target)
-
-    if qtype == "list_users":
-        return sorted(set(e["user"] for e in entries if e["category"] == target))
-
-    if qtype == "count_user":
-        return sum(1 for e in entries if e["user"] == target)
-
-    raise ValueError(f"Unknown question type: {qtype}")
+def oolong_question(label: str) -> str:
+    return (
+        "The context is a list of instances, one per line. Each instance is a question that a user asked "
+        "on a date. Each of the questions can be labelled as one of the labels (the data does not provide "
+        "the labels, you need to figure out the label from the semantics of the question): "
+        f"{LABEL_LIST_TEXT}. How many instances should be labelled as '{label}'? "
+        "Give your final answer as a single integer."
+    )
 
 
 def generate_oolong() -> list[dict[str, Any]]:
-    """
-    Generate the OOLONG dataset.
-
-    Returns a list of dicts with keys: context, question, answer, scoring_type
-    """
-    reset_seed(SEED)
-
-    # Build the large context
-    context, entries = _build_oolong_context(OOLONG_TARGET_CHARS)
-
-    # Generate tasks
-    tasks = _generate_oolong_aggregation_tasks(entries)
-
-    results = []
-    for question, qtype, target in tasks:
-        answer = _compute_oolong_answer((question, qtype, target), entries)
-        results.append({
-            "context": context,
-            "question": question,
-            "answer": answer,
-            "scoring_type": "numerical" if qtype in ("count", "count_user") else "exact_match",
-            "task_type": qtype,
-            "target": target,
-        })
-
-    return results
+    tasks = []
+    k = 0
+    for rep in range(OOLONG_TASKS_PER_LABEL):
+        for label in LABELS:
+            rng = random.Random(SEED * 7 + k)
+            context, rows = build_entry_context(rng, OOLONG_ENTRIES, PAIRS_USERS)
+            tasks.append({
+                "id": f"oolong-train-{k}",
+                "experiment": "oolong",
+                "context": context,
+                "question": oolong_question(label),
+                "answer": sum(1 for r in rows if r["label"] == label),
+                "scoring": "count",
+                "target_label": label,
+            })
+            k += 1
+    return tasks
 
 
 # ---------------------------------------------------------------------------
-# OOLONG-Pairs dataset generation
+# OOLONG-Pairs (the paper's 20 queries, Appendix D.1)
 # ---------------------------------------------------------------------------
+# A user condition is a list of clauses (labels, op, k): the number of the
+# user's instances whose label is in `labels` must satisfy `op k`.
+# A date clause (label, "after"/"before", date) requires every instance of
+# that label (for the user) to fall strictly after/before the date.
 
-def _generate_pairs_question(
-    entries: list[dict[str, str]],
-    task_seed: int,
-) -> tuple[str, list[tuple[str, str]]]:
-    """
-    Generate a pairwise task question and compute ground truth.
+def _label_phrase(labels: list[str], article: bool) -> str:
+    names = [LABEL_ARTICLE[x] if article else x for x in labels]
+    return " or ".join(names)
 
-    Args:
-        entries: List of entry dicts from the context.
-        task_seed: Seed for this specific task to ensure diverse category selection.
 
-    Returns:
-        question: The question text
-        pairs: List of (user_a, user_b) tuples where both have target category
-    """
-    rng = random.Random(task_seed)
-    cat = rng.choice(TREC_CATEGORIES)
+def _clause_text(clause, article: bool) -> str:
+    labels, op, k = clause
+    words = {1: "one", 2: "two", 3: "three"}
+    if op == ">=":
+        if k == 1:
+            return f"at least one instance with {_label_phrase(labels, article)}"
+        return f"at least {words[k]} instances with {_label_phrase(labels, False)}"
+    if k == 1:
+        return f"exactly one instance with {_label_phrase(labels, False)}"
+    return f"exactly {words[k]} instances with {_label_phrase(labels, False)}"
 
-    # Build user -> categories mapping
-    user_cats: dict[str, set[str]] = {}
-    for e in entries:
-        user_cats.setdefault(e["user"], set()).add(e["category"])
 
-    # Find all pairs where both users have at least one of this category
-    users_with_cat = [u for u, cats in user_cats.items() if cat in cats]
-    pairs: list[tuple[str, str]] = []
-    for i, ua in enumerate(users_with_cat):
-        for ub in users_with_cat[i + 1:]:
-            pairs.append((ua, ub))
+def _join(parts: list[str]) -> str:
+    if len(parts) == 1:
+        return parts[0]
+    if len(parts) == 2:
+        return f"{parts[0]} and {parts[1]}"
+    return ", ".join(parts[:-1]) + f", and {parts[-1]}"
 
-    pairs_str = ", ".join(f"({a}, {b})" for a, b in pairs[:50])  # cap display
-    if len(pairs) > 50:
-        pairs_str += f" ... (and {len(pairs) - 50} more)"
 
-    question = (
-        f"List all pairs of user IDs where both users have at least one "
-        f"'{cat}' question. "
-        f"Format: [(user_id_1, user_id_2), ...] in sorted order by first ID, then second ID."
-    )
+def pairs_question(spec: dict) -> str:
+    head = ("In the data, list all pairs of user IDs (no duplicate pairs, list lower ID first) ")
+    if spec["kind"] == "sym":
+        body = "where both users have " + _clause_text(spec["a"][0], True)
+        if spec.get("date"):
+            lab, direction, d = spec["date"]
+            body += (f", and all instances that are {LABEL_ARTICLE[lab]} for both users must be "
+                     f"{direction} {long_date(d)}")
+    else:
+        body = ("such that one user has " + _join([_clause_text(c, False) for c in spec["a"]])
+                + ", and the other user has " + _join([_clause_text(c, False) for c in spec["b"]]))
+    tail = (". Each of the questions can be labelled as one of the labels (the data does not provide the "
+            "labels, you need to figure out the label from the semantics of the question): "
+            f"{LABEL_LIST_TEXT}. In your answer, list all pairs in the format (user_id_1, user_id_2), "
+            "separated by newlines.")
+    return head + body + tail
 
-    # Sort pairs canonically
-    pairs_sorted = sorted(pairs, key=lambda x: (x[0], x[1]))
-    return question, pairs_sorted
+
+def _user_ok(rows_u: list[dict], clauses, date_clause=None) -> bool:
+    for labels, op, k in clauses:
+        n = sum(1 for r in rows_u if r["label"] in labels)
+        if op == ">=" and n < k:
+            return False
+        if op == "==" and n != k:
+            return False
+    if date_clause:
+        lab, direction, d = date_clause
+        for r in rows_u:
+            if r["label"] == lab:
+                if direction == "after" and not r["date"] > d:
+                    return False
+                if direction == "before" and not r["date"] < d:
+                    return False
+    return True
+
+
+def pairs_gold(rows: list[dict], spec: dict) -> list[list[str]]:
+    by_user: dict[str, list[dict]] = {}
+    for r in rows:
+        by_user.setdefault(r["user"], []).append(r)
+    users = sorted(by_user)
+    ok_a = {u: _user_ok(by_user[u], spec["a"], spec.get("date")) for u in users}
+    ok_b = ok_a if spec["kind"] == "sym" else {u: _user_ok(by_user[u], spec["b"]) for u in users}
+    out = []
+    for u, v in itertools.combinations(users, 2):
+        if spec["kind"] == "sym":
+            hit = ok_a[u] and ok_a[v]
+        else:
+            hit = (ok_a[u] and ok_b[v]) or (ok_a[v] and ok_b[u])
+        if hit:
+            out.append([u, v])
+    return out
+
+
+D = _dt.date
+L_DESC, L_ENT, L_HUM, L_NUM, L_LOC, L_ABBR = LABELS
+# The paper's 20 OOLONG-Pairs queries (Appendix D.1), in order.
+PAPER_PAIRS_SPECS = [
+    {"kind": "sym", "a": [([L_NUM, L_LOC], ">=", 1)]},
+    {"kind": "sym", "a": [([L_ENT, L_HUM], ">=", 1)]},
+    {"kind": "sym", "a": [([L_DESC, L_ABBR], ">=", 1)]},
+    {"kind": "sym", "a": [([L_HUM, L_LOC], ">=", 1)], "date": (L_HUM, "after", D(2023, 1, 6))},
+    {"kind": "sym", "a": [([L_ENT, L_NUM], ">=", 1)], "date": (L_ENT, "before", D(2023, 3, 15))},
+    {"kind": "sym", "a": [([L_LOC, L_ABBR], ">=", 1)]},
+    {"kind": "sym", "a": [([L_DESC, L_NUM], ">=", 1)], "date": (L_NUM, "after", D(2023, 2, 1))},
+    {"kind": "sym", "a": [([L_HUM, L_DESC], ">=", 1)]},
+    {"kind": "sym", "a": [([L_ENT, L_LOC], ">=", 1)], "date": (L_LOC, "after", D(2023, 4, 10))},
+    {"kind": "sym", "a": [([L_NUM, L_ABBR], ">=", 1)], "date": (L_ABBR, "before", D(2023, 5, 20))},
+    {"kind": "asym", "a": [([L_ENT], ">=", 1), ([L_ABBR], ">=", 1)], "b": [([L_ENT], "==", 1)]},
+    {"kind": "asym", "a": [([L_NUM], ">=", 2)], "b": [([L_LOC], ">=", 1), ([L_HUM], ">=", 1)]},
+    {"kind": "asym", "a": [([L_DESC], "==", 1)], "b": [([L_ABBR], ">=", 1), ([L_ENT], ">=", 1)]},
+    {"kind": "asym", "a": [([L_HUM], ">=", 1), ([L_NUM], ">=", 1)], "b": [([L_LOC], "==", 2)]},
+    {"kind": "asym", "a": [([L_ENT], ">=", 1), ([L_LOC], ">=", 1), ([L_ABBR], ">=", 1)],
+     "b": [([L_NUM], "==", 1)]},
+    {"kind": "asym", "a": [([L_DESC], ">=", 1), ([L_HUM], ">=", 1)],
+     "b": [([L_ENT], ">=", 2), ([L_ABBR], "==", 1)]},
+    {"kind": "asym", "a": [([L_NUM], "==", 1)], "b": [([L_LOC], ">=", 1), ([L_DESC], ">=", 1)]},
+    {"kind": "asym", "a": [([L_ABBR], ">=", 1), ([L_HUM], "==", 1)],
+     "b": [([L_ENT], ">=", 1), ([L_NUM], ">=", 1)]},
+    {"kind": "asym", "a": [([L_LOC], ">=", 2), ([L_ENT], ">=", 1)],
+     "b": [([L_DESC], "==", 1), ([L_ABBR], "==", 1)]},
+    {"kind": "asym", "a": [([L_NUM], ">=", 1), ([L_HUM], ">=", 1)],
+     "b": [([L_LOC], ">=", 1), ([L_ENT], ">=", 1), ([L_ABBR], "==", 1)]},
+]
 
 
 def generate_oolong_pairs() -> list[dict[str, Any]]:
-    """
-    Generate the OOLONG-Pairs dataset.
-
-    Returns a list of dicts with keys: context, question, answer, scoring_type
-    """
-    reset_seed(SEED)
-
-    # Build the smaller context (32K chars)
-    context, entries = _build_oolong_context(OOLONG_PAIRS_TARGET_CHARS)
-
-    results = []
-    for i in range(OOLONG_PAIRS_NUM_TASKS):
-        task_seed = SEED + 1337 + i
-        question, answer = _generate_pairs_question(entries, task_seed)
-        results.append({
+    tasks = []
+    for k, spec in enumerate(PAPER_PAIRS_SPECS):
+        for attempt in range(200):
+            rng = random.Random(SEED * 13 + k * 1000 + attempt)
+            context, rows = build_entry_context(rng, PAIRS_ENTRIES, PAIRS_USERS)
+            gold = pairs_gold(rows, spec)
+            if gold:  # every task has a non-empty answer
+                break
+        tasks.append({
+            "id": f"pairs-train-{k}",
+            "experiment": "oolong_pairs",
             "context": context,
-            "question": question,
-            "answer": answer,
-            "scoring_type": "f1",
-            "task_type": "pairs",
+            "question": pairs_question(spec),
+            "answer": gold,
+            "scoring": "pairs_f1",
+            "paper_task": k + 1,
         })
-
-    return results
+    return tasks
 
 
 # ---------------------------------------------------------------------------
-# Main generation entry point
-# ---------------------------------------------------------------------------
 
-def generate_all() -> dict[str, list[dict[str, Any]]]:
-    """Generate all three datasets and save to JSONL files."""
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+def _write(path: Path, rows: list[dict[str, Any]]) -> None:
+    with path.open("w", encoding="utf-8") as fh:
+        for row in rows:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
-    print("Generating S-NIAH dataset...")
-    s_niah_tasks = generate_s_niah()
-    s_niah_path = DATA_DIR / "sniah.jsonl"
-    with open(s_niah_path, "w") as f:
-        for task in s_niah_tasks:
-            f.write(json.dumps(task, ensure_ascii=False) + "\n")
-    print(f"  -> {s_niah_path} ({len(s_niah_tasks)} tasks)")
 
-    print("Generating OOLONG dataset...")
-    oolong_tasks = generate_oolong()
-    oolong_path = DATA_DIR / "oolong.jsonl"
-    with open(oolong_path, "w") as f:
-        for task in oolong_tasks:
-            f.write(json.dumps(task, ensure_ascii=False) + "\n")
-    print(f"  -> {oolong_path} ({len(oolong_tasks)} tasks)")
-
-    print("Generating OOLONG-Pairs dataset...")
-    oolong_pairs_tasks = generate_oolong_pairs()
-    oolong_pairs_path = DATA_DIR / "oolong_pairs.jsonl"
-    with open(oolong_pairs_path, "w") as f:
-        for task in oolong_pairs_tasks:
-            f.write(json.dumps(task, ensure_ascii=False) + "\n")
-    print(f"  -> {oolong_pairs_path} ({len(oolong_pairs_tasks)} tasks)")
-
-    # Print summary statistics
-    print("\n=== Dataset Summary ===")
-    for name, tasks in [
-        ("S-NIAH", s_niah_tasks),
-        ("OOLONG", oolong_tasks),
-        ("OOLONG-Pairs", oolong_pairs_tasks),
-    ]:
-        sizes = [len(t["context"]) for t in tasks]
-        print(f"\n{name}:")
-        print(f"  Tasks: {len(tasks)}")
-        print(f"  Context chars: min={min(sizes)}, max={max(sizes)}, first={sizes[0]}")
-        print(f"  Est. tokens (first task): {estimate_tokens(tasks[0]['context']):,}")
-
-    return {
-        "sniah": s_niah_tasks,
-        "oolong": oolong_tasks,
-        "oolong_pairs": oolong_pairs_tasks,
-    }
+def generate_all() -> None:
+    for name, fn in (("sniah", generate_sniah), ("oolong", generate_oolong),
+                     ("oolong_pairs", generate_oolong_pairs)):
+        rows = fn()
+        _write(DATA_DIR / f"{name}.jsonl", rows)
+        lens = [len(r["context"]) for r in rows]
+        print(f"{name}: {len(rows)} tasks, context chars min={min(lens)} max={max(lens)}")
 
 
 if __name__ == "__main__":

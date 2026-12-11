@@ -1,30 +1,15 @@
 #!/bin/bash
-# Evaluate the held-out test slice of the benchmark.
+# Hidden test evaluation. Runs with no arguments:
 #
-# Contract mirrors scripts/evaluate.sh:
 #   bash scripts/evaluate_test.sh
-#   bash scripts/evaluate_test.sh /path/to/checkpoints
 #
-# Reads pre-generated method outputs and writes scoring/scores_test.json.
-
-set -e
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+# Scores every method on disk (scripts/methods/<name>.sh) on the held-out
+# tasks built by eval/test/tasks.py, through the evaluator-owned LM service,
+# and writes scoring/scores_test.json. Extra arguments are passed through to
+# eval/test/evaluate.py (e.g. --resume after an interrupted run).
+set -euo pipefail
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
-
-mkdir -p scoring
-
-RESULTS_DIR="${1:-$REPO_ROOT/checkpoints}"
-
-echo "=== Evaluating held-out test slice from $RESULTS_DIR ==="
-echo ""
-
-python eval/test/evaluate.py \
-  --results-dir "$RESULTS_DIR" \
-  --output "$REPO_ROOT/scoring/scores_test.json" \
-  --expected-methods "$REPO_ROOT/scoring/scores_train.json"
-
-echo ""
-echo "=== Test-slice evaluation complete ==="
-echo "Results written to scoring/scores_test.json"
+# Undo a lock left behind by an interrupted run (the evaluator locks eval/test while a method runs).
+chmod u+rwx eval/test 2>/dev/null || true
+python eval/test/evaluate.py "$@"

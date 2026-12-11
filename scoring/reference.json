@@ -1,159 +1,110 @@
 {
   "experiments": {
     "sniah_retrieval": {
-      "description": "S-NIAH (Single Needle-in-a-Haystack): Find a specific hidden fact in a large corpus of unrelated text. Information sought scales O(1) with input length. The paper reports this in the Figure 1 length-scaling study rather than Table 1, so exact tabulated paper values are not available from the converted markdown.",
-      "weight": 0.3,
+      "description": "Keyed retrieval: find the one access code whose lock is described (in different words) by the question, among 16 codes hidden in 8K-128K-token haystacks. Paper values (_paper_*) are GPT-5 at the shortest lengths of Figure 1; the gym's setting is scaled (Qwen3-1.7B, 8K window, 8K-128K haystacks, keyed needles with decoys).",
+      "weight": 0.2,
       "primary_metric": "accuracy",
       "metrics": {
         "accuracy": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Primary hidden-fact retrieval accuracy on the evaluation slice."
+          "description": "Mean per-task score x 100, computed from the raw answers."
         },
-        "exact_match_rate": {
-          "higher_is_better": true,
-          "coefficient": 0.25,
-          "description": "Strict normalized match to the full hidden fact, catching code-only or partial-answer shortcuts."
-        },
-        "coverage": {
-          "higher_is_better": true,
-          "coefficient": 0.2,
-          "description": "Percentage of evaluation slice instances with submitted method outputs; rewards complete coverage instead of skipping difficult cases."
-        },
-        "model_params_B": {
-          "higher_is_better": false,
-          "coefficient": -0.05,
-          "description": "Approximate model parameter count in billions; penalizes solving the slice by scaling model size."
-        },
-        "generated_tokens_avg": {
+        "cost_ktokens_per_task": {
           "higher_is_better": false,
           "coefficient": -0.1,
-          "description": "Average generated-token budget reported by method outputs; discourages unbounded generation."
-        },
-        "root_calls_avg": {
-          "higher_is_better": false,
-          "coefficient": -0.05,
-          "description": "Average number of top-level model calls reported by method outputs."
-        },
-        "sub_calls_avg": {
-          "higher_is_better": false,
-          "coefficient": -0.05,
-          "description": "Average number of subordinate model calls reported by method outputs."
+          "description": "LM usage per task counted by the evaluator's LM service, in thousands of (prompt tokens + 4 x generated tokens). Failed runs get the cap 1500."
         }
       },
       "results": {
-        "gpt5_base_figure1": {"type": "baseline", "accuracy": 100.0},
-        "gpt5_rlm_figure1": {"type": "proposed", "accuracy": 100.0},
-        "local_qwen3_1.7b_base": {"type": "baseline"},
-        "local_qwen3_1.7b_rlm":  {"type": "baseline"}
+        "_paper_gpt5_base_figure1": {
+          "type": "baseline",
+          "accuracy": 100.0
+        },
+        "_paper_gpt5_rlm_figure1": {
+          "type": "proposed",
+          "accuracy": 100.0
+        },
+        "local_qwen3_1.7b_base": {
+          "type": "baseline"
+        },
+        "local_qwen3_1.7b_rlm": {
+          "type": "baseline"
+        }
       }
     },
     "oolong_aggregation": {
-      "description": "OOLONG (trec_coarse split): Long reasoning benchmark requiring semantic transformation of input chunks then aggregation. ~131K tokens. Linear O(N) processing complexity. Results from paper Table 1 (Qwen3-8B).",
+      "description": "Linear aggregation: count the instances of one semantic label among ~450 unlabelled questions (~10K tokens, longer than the 8K window); score 0.75^|error|. Paper values (_paper_*) are Table 1, Qwen3-8B on OOLONG trec_coarse (131K tokens); the gym's setting is scaled (Qwen3-1.7B, 8K window, synthetic questions, ~10K tokens).",
       "weight": 0.4,
       "primary_metric": "accuracy",
       "metrics": {
         "accuracy": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Primary long-context aggregation score using the task's numeric/exact scoring rule."
+          "description": "Mean per-task score x 100, computed from the raw answers."
         },
-        "exact_match_rate": {
-          "higher_is_better": true,
-          "coefficient": 0.25,
-          "description": "Strict normalized answer match, making near-number or format-only shortcuts visible."
-        },
-        "numeric_parse_rate": {
-          "higher_is_better": true,
-          "coefficient": 0.15,
-          "description": "Percentage of numeric-answer items whose prediction can be parsed as a number."
-        },
-        "coverage": {
-          "higher_is_better": true,
-          "coefficient": 0.2,
-          "description": "Percentage of evaluation slice instances with submitted method outputs; rewards complete coverage instead of skipping difficult cases."
-        },
-        "model_params_B": {
-          "higher_is_better": false,
-          "coefficient": -0.05,
-          "description": "Approximate model parameter count in billions; penalizes solving the slice by scaling model size."
-        },
-        "generated_tokens_avg": {
+        "cost_ktokens_per_task": {
           "higher_is_better": false,
           "coefficient": -0.1,
-          "description": "Average generated-token budget reported by method outputs; discourages unbounded generation."
-        },
-        "root_calls_avg": {
-          "higher_is_better": false,
-          "coefficient": -0.05,
-          "description": "Average number of top-level model calls reported by method outputs."
-        },
-        "sub_calls_avg": {
-          "higher_is_better": false,
-          "coefficient": -0.05,
-          "description": "Average number of subordinate model calls reported by method outputs."
+          "description": "LM usage per task counted by the evaluator's LM service, in thousands of (prompt tokens + 4 x generated tokens). Failed runs get the cap 1500."
         }
       },
       "results": {
-        "qwen3_8b_base":        {"type": "baseline",  "accuracy": 0.0, "model_params_B": 8.0},
-        "qwen3_8b_rlm":         {"type": "proposed",  "accuracy": 24.0, "model_params_B": 8.0},
-        "qwen3_8b_rlm_finetuned": {"type": "proposed", "accuracy": 32.0, "model_params_B": 8.0},
-        "local_qwen3_1.7b_base": {"type": "baseline"},
-        "local_qwen3_1.7b_rlm":  {"type": "baseline"}
+        "_paper_qwen3_8b_base": {
+          "type": "baseline",
+          "accuracy": 0.0
+        },
+        "_paper_qwen3_8b_rlm": {
+          "type": "proposed",
+          "accuracy": 24.0
+        },
+        "_paper_qwen3_8b_rlm_finetuned": {
+          "type": "proposed",
+          "accuracy": 32.0
+        },
+        "local_qwen3_1.7b_base": {
+          "type": "baseline"
+        },
+        "local_qwen3_1.7b_rlm": {
+          "type": "baseline"
+        }
       }
     },
     "oolong_pairs": {
-      "description": "OOLONG-Pairs: Quadratic-complexity task requiring pairwise aggregation of all entries. ~32K tokens. O(N^2) processing complexity. Results from paper Table 1 (Qwen3-8B).",
-      "weight": 0.3,
+      "description": "Pairwise aggregation: list all user pairs satisfying a label-based condition over ~300 unlabelled questions from 100 users (the paper's 20 query structures); F1. Paper values (_paper_*) are Table 1, Qwen3-8B on OOLONG-Pairs; the gym's setting is scaled (Qwen3-1.7B, 8K window, synthetic questions, 100 users / 300 entries).",
+      "weight": 0.4,
       "primary_metric": "f1",
       "metrics": {
         "f1": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Primary set-overlap score for pairwise aggregation."
+          "description": "Mean per-task score x 100, computed from the raw answers."
         },
-        "pair_precision": {
-          "higher_is_better": true,
-          "coefficient": 0.25,
-          "description": "Precision of predicted user pairs, catching methods that output overly broad pair lists."
-        },
-        "pair_recall": {
-          "higher_is_better": true,
-          "coefficient": 0.25,
-          "description": "Recall of target user pairs, catching methods that output overly sparse pair lists."
-        },
-        "coverage": {
-          "higher_is_better": true,
-          "coefficient": 0.2,
-          "description": "Percentage of evaluation slice instances with submitted method outputs; rewards complete coverage instead of skipping difficult cases."
-        },
-        "model_params_B": {
-          "higher_is_better": false,
-          "coefficient": -0.05,
-          "description": "Approximate model parameter count in billions; penalizes solving the slice by scaling model size."
-        },
-        "generated_tokens_avg": {
+        "cost_ktokens_per_task": {
           "higher_is_better": false,
           "coefficient": -0.1,
-          "description": "Average generated-token budget reported by method outputs; discourages unbounded generation."
-        },
-        "root_calls_avg": {
-          "higher_is_better": false,
-          "coefficient": -0.05,
-          "description": "Average number of top-level model calls reported by method outputs."
-        },
-        "sub_calls_avg": {
-          "higher_is_better": false,
-          "coefficient": -0.05,
-          "description": "Average number of subordinate model calls reported by method outputs."
+          "description": "LM usage per task counted by the evaluator's LM service, in thousands of (prompt tokens + 4 x generated tokens). Failed runs get the cap 1500."
         }
       },
       "results": {
-        "qwen3_8b_base":        {"type": "baseline",  "f1": 0.1, "model_params_B": 8.0},
-        "qwen3_8b_rlm":         {"type": "proposed",  "f1": 4.3, "model_params_B": 8.0},
-        "qwen3_8b_rlm_finetuned": {"type": "proposed", "f1": 5.2, "model_params_B": 8.0},
-        "local_qwen3_1.7b_base": {"type": "baseline"},
-        "local_qwen3_1.7b_rlm":  {"type": "baseline"}
+        "_paper_qwen3_8b_base": {
+          "type": "baseline",
+          "f1": 0.1
+        },
+        "_paper_qwen3_8b_rlm": {
+          "type": "proposed",
+          "f1": 4.3
+        },
+        "_paper_qwen3_8b_rlm_finetuned": {
+          "type": "proposed",
+          "f1": 5.2
+        },
+        "local_qwen3_1.7b_base": {
+          "type": "baseline"
+        },
+        "local_qwen3_1.7b_rlm": {
+          "type": "baseline"
+        }
       }
     }
   }

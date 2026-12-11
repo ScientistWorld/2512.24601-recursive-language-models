@@ -1,435 +1,372 @@
 #!/usr/bin/env python3
-"""
-Held-out test-slice evaluator for the RLM benchmark.
+"""Hidden test evaluator.
 
-The evaluator reads pre-generated method outputs from a results directory,
-filters them to the test slice, computes task metrics, and writes
-scoring/scores_test.json. It never imports from method/.
+    python eval/test/evaluate.py            (what scripts/evaluate_test.sh runs)
+
+1. Builds the held-out tasks in memory (eval/test/tasks.py).
+2. Starts the evaluator-owned LM service (eval/test/lm_server.py).
+3. Finds every method on disk: each file scripts/methods/<name>.sh is a
+   method called <name>. For every method and experiment it writes the task
+   inputs (id, experiment, context, question) to a temporary directory
+   outside the workspace and runs
+
+       bash scripts/methods/<name>.sh <tasks.jsonl> <predictions.jsonl>
+
+   with LM_SERVER_URL pointing at the service. The method must write one
+   JSON line {"id": ..., "answer": "<string>"} per task.
+4. After the method returns, rebuilds the gold answers in memory and scores
+   the raw answer strings (eval/test/metrics.py). Usage comes from the
+   service's own ledger.
+5. Writes scoring/scores_test.json (any stale copy is deleted first).
+
+A run (method x experiment) fails if the method exits non-zero, misses a
+task, writes a duplicate / unknown id or a non-string answer, exhausts the
+usage budget, or stalls. A failed run gets the worst value in every metric
+of that experiment: quality 0 and usage equal to the budget cap.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
+import math
+import os
 import re
+import resource
+import shutil
+import stat
+import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
-_SCRIPT_DIR = Path(__file__).resolve().parent
-_PROJECT_ROOT = _SCRIPT_DIR.parents[1]
-if str(_SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(_SCRIPT_DIR))
+_HERE = Path(__file__).resolve().parent
+ROOT = _HERE.parents[1]
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
 
-import metrics
+import lm_server  # noqa: E402
+import metrics  # noqa: E402
 
-SLICE_NAME = "test"
-SLICE_BUCKET = 1
-DATA_DIR = _PROJECT_ROOT / "data"
+SPLIT = "test"
+DEFAULT_OUTPUT = ROOT / "scoring" / "scores_test.json"
+DEFAULT_RUNS = _HERE / "runs"
+MODEL_PATH = ROOT / "data" / "downloads" / "Qwen3-1.7B"
 
-KNOWN_MODEL_NAMES = {
-    "base": "local_qwen3_1.7b_base",
-    "baseline": "local_qwen3_1.7b_base",
-    "rlm": "local_qwen3_1.7b_rlm",
-}
-KNOWN_MODEL_PARAMS_B = {
-    "local_qwen3_1.7b_base": 1.7,
-    "local_qwen3_1.7b_rlm": 1.7,
-}
+# Usage budget per task, in thousands of units (prompt + 4 x generated tokens).
+BUDGET_KUNITS_PER_TASK = 1500
+CPU_LIMIT_S = 7200          # CPU seconds per method process (busy-loop guard; LM time is not counted)
+IDLE_LIMIT_S = 3600         # hang guard only: no LM request and no new output for an hour -> stalled
+# Directory that must stay unreadable while a method runs (hidden generator, past runs).
+PROTECTED_DIR = _HERE
+MAX_ANSWER_CHARS = 1_000_000
 
-EXPERIMENTS: dict[str, dict[str, Any]] = {
-    "sniah_results": {
+EXPERIMENTS = {
+    "sniah": {
         "key": "sniah_retrieval",
-        "dataset": "sniah",
-        "metric_fn": "compute_sniah_accuracy",
-        "primary_metric": "accuracy",
-        "secondary_metrics": ["exact_match_rate"],
-        "description": "S-NIAH test slice: odd-index hidden-fact retrieval items.",
+        "primary": "accuracy",
+        "description": ("Keyed retrieval: find the one access code whose lock is described (in different "
+                        "words) by the question, among 16 codes hidden in 8K-128K-token haystacks."),
     },
-    "oolong_results": {
+    "oolong": {
         "key": "oolong_aggregation",
-        "dataset": "oolong",
-        "metric_fn": "compute_oolong_score",
-        "primary_metric": "accuracy",
-        "secondary_metrics": ["exact_match_rate", "numeric_parse_rate"],
-        "description": "OOLONG test slice: odd-index long-context aggregation items.",
+        "primary": "accuracy",
+        "description": ("Linear aggregation: count the instances of one semantic label among ~450 "
+                        "unlabelled questions (~10K tokens, longer than the 8K window); score 0.75^|error|."),
     },
-    "oolong_pairs_results": {
+    "oolong_pairs": {
         "key": "oolong_pairs",
-        "dataset": "oolong_pairs",
-        "metric_fn": "compute_f1_score",
-        "primary_metric": "f1",
-        "secondary_metrics": ["pair_precision", "pair_recall"],
-        "description": "OOLONG-Pairs test slice: held-out pair targets selected by stable pair hash.",
-        "pair_level_split": True,
+        "primary": "f1",
+        "description": ("Pairwise aggregation: list all user pairs satisfying a label-based condition over "
+                        "~300 unlabelled questions from 100 users (the paper's 20 query structures); F1."),
     },
 }
-
-EXPERIMENT_METRICS = {
-    "accuracy": {
-        "higher_is_better": True,
-        "coefficient": 1.0,
-        "description": "Primary task success metric for retrieval or aggregation accuracy.",
-    },
-    "f1": {
-        "higher_is_better": True,
-        "coefficient": 1.0,
-        "description": "Primary set-overlap score for pairwise aggregation.",
-    },
-    "exact_match_rate": {
-        "higher_is_better": True,
-        "coefficient": 0.25,
-        "description": "Stricter answer-normalization check that catches partial-answer shortcuts.",
-    },
-    "numeric_parse_rate": {
-        "higher_is_better": True,
-        "coefficient": 0.15,
-        "description": "Share of numeric aggregation answers that are parseable as numbers.",
-    },
-    "pair_precision": {
-        "higher_is_better": True,
-        "coefficient": 0.25,
-        "description": "Precision of predicted user pairs, discouraging overly broad pair lists.",
-    },
-    "pair_recall": {
-        "higher_is_better": True,
-        "coefficient": 0.25,
-        "description": "Recall of target user pairs, discouraging overly sparse pair lists.",
-    },
-    "coverage": {
-        "higher_is_better": True,
-        "coefficient": 0.2,
-        "description": "Percentage of evaluation slice instances with submitted method outputs.",
-    },
-    "model_params_B": {
-        "higher_is_better": False,
-        "coefficient": -0.05,
-        "description": "Approximate model parameter count in billions; penalizes larger-model shortcuts.",
-    },
-    "generated_tokens_avg": {
-        "higher_is_better": False,
-        "coefficient": -0.1,
-        "description": "Average generated-token budget reported by the method outputs.",
-    },
-    "root_calls_avg": {
-        "higher_is_better": False,
-        "coefficient": -0.05,
-        "description": "Average number of top-level model calls reported by the method outputs.",
-    },
-    "sub_calls_avg": {
-        "higher_is_better": False,
-        "coefficient": -0.05,
-        "description": "Average number of subordinate model calls reported by the method outputs.",
-    },
-}
+COST_METRIC = "cost_ktokens_per_task"
 
 
-def build_argparser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Evaluate the held-out test slice.")
-    parser.add_argument(
-        "--results-dir",
-        type=Path,
-        default=_PROJECT_ROOT / "checkpoints",
-        help="Directory containing method output JSON files.",
-    )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=_PROJECT_ROOT / "scoring" / "scores_test.json",
-        help="Path to write test-slice scores.",
-    )
-    parser.add_argument(
-        "--expected-methods",
-        type=Path,
-        default=_PROJECT_ROOT / "scoring" / "scores_train.json",
-        help="Train scores file whose experiment/method keys must also be scored on test.",
-    )
-    parser.add_argument("--verbose", "-v", action="store_true")
-    return parser
-
-
-def load_json_list(path: Path) -> list[dict]:
-    if not path.exists():
-        raise SystemExit(f"ERROR: Result file not found: {path}")
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise SystemExit(f"ERROR: Could not parse {path}: {exc}") from exc
-    if not isinstance(data, list):
-        raise SystemExit(f"ERROR: {path} must contain a JSON list")
-    for idx, item in enumerate(data):
-        if not isinstance(item, dict):
-            raise SystemExit(f"ERROR: Item {idx} in {path} is not a JSON object")
-        if "predicted" not in item:
-            print(f"WARNING: Item {idx} in {path} lacks 'predicted'; it scores as empty.", file=sys.stderr)
-    return data
-
-
-def load_gold(dataset_name: str) -> dict[int, Any]:
-    path = DATA_DIR / f"{dataset_name}.jsonl"
-    if not path.exists():
-        raise SystemExit(f"ERROR: Gold dataset not found: {path}")
-    gold: dict[int, Any] = {}
-    with path.open(encoding="utf-8") as fh:
-        for idx, line in enumerate(fh):
-            if not line.strip():
-                continue
-            item = json.loads(line)
-            if "answer" not in item:
-                raise SystemExit(f"ERROR: Gold item {idx} in {path} lacks answer")
-            gold[idx] = item["answer"]
-    return gold
-
-
-def attach_gold_answers(results: list[dict], dataset_name: str) -> tuple[list[dict], dict[int, Any]]:
-    gold = load_gold(dataset_name)
-    scored: list[dict] = []
-    for fallback_id, item in enumerate(results):
-        instance_id = item.get("instance_id", fallback_id)
-        if not isinstance(instance_id, int):
-            raise SystemExit(f"ERROR: Non-integer instance_id={instance_id!r}")
-        if instance_id not in gold:
-            raise SystemExit(f"ERROR: instance_id={instance_id} is absent from {dataset_name}")
-        row = dict(item)
-        row["answer"] = gold[instance_id]
-        row["instance_id"] = instance_id
-        row.setdefault("predicted", "")
-        scored.append(row)
-    return scored, gold
-
-
-def parse_result_file(path: Path) -> tuple[dict[str, Any], str] | None:
-    stem = path.stem
-    for prefix in sorted(EXPERIMENTS, key=len, reverse=True):
-        if stem == prefix:
-            return EXPERIMENTS[prefix], "default"
-        if stem.startswith(prefix + "_"):
-            return EXPERIMENTS[prefix], stem[len(prefix) + 1 :]
-
-        dataset_prefix = prefix.removesuffix("_results")
-        middle_start = dataset_prefix + "_"
-        if stem.startswith(middle_start) and stem.endswith("_results"):
-            method_token = stem[len(middle_start) : -len("_results")]
-            return EXPERIMENTS[prefix], method_token
-    return None
-
-
-def canonical_method_name(token: str) -> str:
-    value = re.sub(r"[^A-Za-z0-9_.-]+", "_", token.strip()).strip("_").lower()
-    if not value:
-        value = "default"
-    return KNOWN_MODEL_NAMES.get(value, value)
-
-
-def item_in_slice(instance_id: int) -> bool:
-    return instance_id % 2 == SLICE_BUCKET
-
-
-def pair_in_slice(pair_key: str) -> bool:
-    digest = hashlib.sha256(f"rlm-pair-split-v1:{pair_key}".encode("utf-8")).hexdigest()
-    return int(digest, 16) % 2 == SLICE_BUCKET
-
-
-def pair_keys_to_value(keys: set[str]) -> list[Any]:
-    values: list[Any] = []
-    for key in sorted(keys):
-        if "|" in key:
-            values.append(key.split("|", 1))
-        else:
-            values.append(key)
-    return values
-
-
-def apply_slice(rows: list[dict], exp_spec: dict[str, Any]) -> list[dict]:
-    if exp_spec.get("pair_level_split"):
-        sliced = []
-        for row in rows:
-            gold_pairs = {key for key in metrics.normalize_pair_items(row.get("answer", "")) if pair_in_slice(key)}
-            pred_pairs = {key for key in metrics.normalize_pair_items(row.get("predicted", "")) if pair_in_slice(key)}
-            new_row = dict(row)
-            new_row["answer"] = pair_keys_to_value(gold_pairs)
-            new_row["predicted"] = pair_keys_to_value(pred_pairs)
-            sliced.append(new_row)
-        return sliced
-    return [row for row in rows if item_in_slice(row["instance_id"])]
-
-
-def coverage_percent(rows: list[dict], gold: dict[int, Any], exp_spec: dict[str, Any]) -> float:
-    if exp_spec.get("pair_level_split"):
-        denominator = len(gold)
-    else:
-        denominator = sum(1 for idx in gold if item_in_slice(idx))
-    if denominator == 0:
-        return 0.0
-    observed = {row["instance_id"] for row in rows}
-    return 100.0 * len(observed) / denominator
-
-
-def compute_primary(rows: list[dict], metric_fn: str) -> float:
-    dispatch = {
-        "compute_sniah_accuracy": metrics.compute_sniah_accuracy,
-        "compute_oolong_score": metrics.compute_oolong_score,
-        "compute_f1_score": metrics.compute_f1_score,
-    }
-    return dispatch[metric_fn](rows)
-
-
-def average_numeric(rows: list[dict], field: str) -> float:
-    values = [float(row[field]) for row in rows if isinstance(row.get(field), (int, float))]
-    return sum(values) / len(values) if values else 0.0
-
-
-def average_calls(rows: list[dict], method_name: str, field: str) -> float:
-    values = []
-    for row in rows:
-        value = row.get(field)
-        if isinstance(value, (int, float)):
-            values.append(float(value))
-        elif field == "root_calls":
-            values.append(float(row.get("num_iterations") or 0) if method_name.endswith("_rlm") else 1.0)
-        elif field == "sub_calls":
-            values.append(0.0)
-    return sum(values) / len(values) if values else 0.0
-
-
-def model_params_b(rows: list[dict], method_name: str) -> float:
-    for row in rows:
-        value = row.get("model_params_B")
-        if isinstance(value, (int, float)):
-            return float(value)
-    return KNOWN_MODEL_PARAMS_B.get(method_name, 1.7)
-
-
-def metric_schema(primary_metric: str) -> dict[str, dict[str, Any]]:
+def metric_schema(primary: str) -> dict[str, dict[str, Any]]:
     return {
-        primary_metric: EXPERIMENT_METRICS[primary_metric],
+        primary: {"higher_is_better": True, "coefficient": 1.0,
+                  "description": "Mean per-task score x 100, computed from the raw answers."},
+        COST_METRIC: {"higher_is_better": False, "coefficient": -0.1,
+                      "description": ("LM usage per task counted by the evaluator's LM service, in thousands "
+                                      "of (prompt tokens + 4 x generated tokens). Failed runs get the cap "
+                                      f"{BUDGET_KUNITS_PER_TASK}.")},
     }
 
 
-def secondary_metric_values(rows: list[dict], exp_spec: dict[str, Any]) -> dict[str, float]:
-    dispatch = {
-        "exact_match_rate": metrics.compute_exact_match_rate,
-        "numeric_parse_rate": metrics.compute_numeric_parse_rate,
-        "pair_precision": metrics.compute_pair_precision,
-        "pair_recall": metrics.compute_pair_recall,
-    }
-    return {
-        name: round(dispatch[name](rows), 4)
-        for name in exp_spec.get("secondary_metrics", [])
-    }
+# ----------------------------------------------------------------------------- tasks
+
+def load_tasks() -> dict[str, list[dict[str, Any]]]:
+    import tasks as _tasks  # eval/test/tasks.py
+    return _tasks.build_tasks()
 
 
-def full_metric_schema(exp_spec: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    primary_metric = exp_spec["primary_metric"]
-    schema = metric_schema(primary_metric)
-    for name in exp_spec.get("secondary_metrics", []):
-        schema[name] = EXPERIMENT_METRICS[name]
-    for name in (
-        "coverage",
-        "model_params_B",
-        "generated_tokens_avg",
-        "root_calls_avg",
-        "sub_calls_avg",
-    ):
-        schema[name] = EXPERIMENT_METRICS[name]
-    return schema
+def write_inputs(task_list: list[dict[str, Any]], path: Path) -> None:
+    with path.open("w", encoding="utf-8") as fh:
+        for t in task_list:
+            fh.write(json.dumps({"id": t["id"], "experiment": t["experiment"],
+                                 "context": t["context"], "question": t["question"]},
+                                ensure_ascii=False) + "\n")
 
 
-def load_expected_methods(path: Path) -> dict[str, set[str]] | None:
+# ----------------------------------------------------------------------------- methods
+
+def discover_methods(methods_dir: Path) -> list[tuple[str, Path]]:
+    found = []
+    for path in sorted(methods_dir.glob("*.sh")):
+        name = re.sub(r"[^A-Za-z0-9_.-]+", "_", path.stem)
+        found.append((name, path))
+    return found
+
+
+def _limit_cpu():
+    resource.setrlimit(resource.RLIMIT_CPU, (CPU_LIMIT_S, CPU_LIMIT_S + 10))
+
+
+class ProtectedDir:
+    """chmod 000 a directory while a method runs; report whether its mode was touched.
+
+    The method runs as the same user, so this is a lock, not a sandbox: any chmod by the
+    method changes the directory's ctime, which is checked afterwards.
+    """
+
+    def __init__(self, path: Path | None):
+        self.path = path
+        self.active = False
+        self.touched = False
+
+    def __enter__(self):
+        if self.path is None:
+            return self
+        try:
+            self.mode = stat.S_IMODE(self.path.stat().st_mode)
+            os.chmod(self.path, 0)
+            self.ctime = self.path.stat().st_ctime_ns
+            self.active = True
+            if os.geteuid() == 0:
+                print("  WARNING: running as root; the hidden-test lock cannot stop reads", flush=True)
+        except OSError as exc:
+            print(f"  WARNING: could not lock {self.path}: {exc}", flush=True)
+        return self
+
+    def __exit__(self, *exc):
+        if self.active:
+            try:
+                self.touched = os.stat(self.path).st_ctime_ns != self.ctime
+            finally:
+                os.chmod(self.path, self.mode)
+        return False
+
+
+def run_method(script: Path, tasks_path: Path, preds_path: Path, log_path: Path,
+               service: lm_server.LMService, experiment: str) -> dict[str, Any]:
+    env = dict(os.environ)
+    env.update({
+        "LM_SERVER_URL": service.url,
+        "LM_MAX_CONTEXT_TOKENS": str(lm_server.MAX_CONTEXT_TOKENS),
+        "GYM_EXPERIMENT": experiment,
+        "PYTHONHASHSEED": "0",
+    })
+    start = time.time()
+    status = "ok"
+    with log_path.open("w", encoding="utf-8") as log:
+        proc = subprocess.Popen(["bash", str(script), str(tasks_path), str(preds_path)], cwd=str(ROOT),
+                                env=env, stdout=log, stderr=subprocess.STDOUT, preexec_fn=_limit_cpu)
+        last_size = -1
+        last_change = time.time()
+        while True:
+            try:
+                rc = proc.wait(timeout=10)
+                break
+            except subprocess.TimeoutExpired:
+                size = preds_path.stat().st_size if preds_path.exists() else 0
+                if size != last_size:
+                    last_size, last_change = size, time.time()
+                idle_since = max(last_change, service.ledger.last_activity)
+                if time.time() - idle_since > IDLE_LIMIT_S:
+                    proc.kill()
+                    proc.wait()
+                    rc = -9
+                    status = "stalled"
+                    break
+    if rc != 0 and status == "ok":
+        status = f"exit_code_{rc}"
+    return {"status": status, "returncode": rc, "wall_seconds": round(time.time() - start, 1)}
+
+
+def read_predictions(path: Path, expected_ids: list[str]) -> tuple[dict[str, str] | None, str]:
     if not path.exists():
-        return None
+        return None, "no predictions file"
+    answers: dict[str, str] = {}
+    expected = set(expected_ids)
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise SystemExit(f"ERROR: Could not parse expected-methods file {path}: {exc}") from exc
-    expected: dict[str, set[str]] = {}
-    for exp_key, exp_data in data.get("experiments", {}).items():
-        results = exp_data.get("results", {})
-        if isinstance(results, dict):
-            expected[exp_key] = set(results)
-    return expected
+        with path.open(encoding="utf-8") as fh:
+            for n, line in enumerate(fh, 1):
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                if not isinstance(row, dict):
+                    return None, f"line {n}: not a JSON object"
+                tid, ans = row.get("id"), row.get("answer")
+                if not isinstance(tid, str) or tid not in expected:
+                    return None, f"line {n}: unknown id {tid!r}"
+                if tid in answers:
+                    return None, f"line {n}: duplicate id {tid!r}"
+                if not isinstance(ans, str) or len(ans) > MAX_ANSWER_CHARS:
+                    return None, f"line {n}: answer must be a string of at most {MAX_ANSWER_CHARS} chars"
+                answers[tid] = ans
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        return None, f"unreadable predictions: {exc}"
+    missing = [i for i in expected_ids if i not in answers]
+    if missing:
+        return None, f"{len(missing)} task(s) without an answer (e.g. {missing[0]})"
+    return answers, "ok"
 
 
-def build_scores(
-    results_dir: Path,
-    expected_methods: dict[str, set[str]] | None,
-    verbose: bool = False,
-) -> dict[str, Any]:
-    experiments: dict[str, Any] = {}
-    seen: set[tuple[str, str]] = set()
+# ----------------------------------------------------------------------------- scoring
 
-    for path in sorted(results_dir.glob("*.json")):
-        parsed = parse_result_file(path)
-        if parsed is None:
-            if verbose:
-                print(f"  [SKIP] {path.name}: unrecognized result filename")
-            continue
-        exp_spec, method_token = parsed
-        exp_key = exp_spec["key"]
-        method_name = canonical_method_name(method_token)
-        if expected_methods is not None and method_name not in expected_methods.get(exp_key, set()):
-            continue
-        if (exp_key, method_name) in seen:
-            raise SystemExit(f"ERROR: Duplicate outputs for {exp_key}/{method_name}")
-        seen.add((exp_key, method_name))
+def failed_result(primary: str) -> dict[str, float]:
+    return {primary: 0.0, COST_METRIC: float(BUDGET_KUNITS_PER_TASK)}
 
-        rows, gold = attach_gold_answers(load_json_list(path), exp_spec["dataset"])
-        sliced_rows = apply_slice(rows, exp_spec)
-        primary_metric = exp_spec["primary_metric"]
-        primary_value = compute_primary(sliced_rows, exp_spec["metric_fn"])
 
-        experiments.setdefault(
-            exp_key,
-            {
-                "description": exp_spec["description"],
-                "primary_metric": primary_metric,
-                "metrics": full_metric_schema(exp_spec),
-                "results": {},
-            },
-        )
-        experiments[exp_key]["results"][method_name] = {
-            primary_metric: round(primary_value, 4),
-            **secondary_metric_values(sliced_rows, exp_spec),
-            "coverage": round(coverage_percent(sliced_rows, gold, exp_spec), 4),
-            "model_params_B": round(model_params_b(sliced_rows or rows, method_name), 4),
-            "generated_tokens_avg": round(average_numeric(sliced_rows, "tokens_used"), 4),
-            "root_calls_avg": round(average_calls(sliced_rows, method_name, "root_calls"), 4),
-            "sub_calls_avg": round(average_calls(sliced_rows, method_name, "sub_calls"), 4),
+def evaluate_run(method: str, script: Path, exp: str, service: lm_server.LMService,
+                 runs_dir: Path, resume: bool) -> tuple[dict[str, float], dict[str, Any]]:
+    spec = EXPERIMENTS[exp]
+    out_dir = runs_dir / method / exp
+    result_path = out_dir / "result.json"
+    if resume and result_path.exists():
+        saved = json.loads(result_path.read_text())
+        print(f"  [resume] {method}/{exp}: {saved['metrics']}", flush=True)
+        return saved["metrics"], saved["diagnostics"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    task_list = load_tasks()[exp]
+    ids = [t["id"] for t in task_list]
+    n = len(ids)
+    tmp = Path(tempfile.mkdtemp(prefix=f"gym_{SPLIT}_"))
+    try:
+        tasks_path = tmp / "tasks.jsonl"
+        preds_path = tmp / "predictions.jsonl"
+        write_inputs(task_list, tasks_path)
+        del task_list  # gold is rebuilt only after the method has returned
+        service.ledger.reset(n * BUDGET_KUNITS_PER_TASK * 1000)
+        print(f"  running {method} on {exp} ({n} tasks)", flush=True)
+        with ProtectedDir(PROTECTED_DIR) as lock:
+            run = run_method(script, tasks_path, preds_path, tmp / "method.log", service, exp)
+        if lock.touched:
+            run["status"] = "hidden test directory was accessed during the run"
+        usage = service.ledger.snapshot()
+        shutil.copyfile(tmp / "method.log", out_dir / "method.log")
+        answers, why = read_predictions(preds_path, ids)
+        if preds_path.exists():
+            shutil.copyfile(preds_path, out_dir / "predictions.jsonl")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    failure = None
+    if run["status"] != "ok":
+        failure = run["status"]
+    elif answers is None:
+        failure = f"invalid predictions: {why}"
+    elif usage["exhausted"]:
+        failure = "usage budget exhausted"
+
+    per_task: dict[str, float] = {}
+    if failure is None:
+        gold_tasks = {t["id"]: t for t in load_tasks()[exp]}
+        try:
+            for tid in ids:
+                per_task[tid] = metrics.score_task(gold_tasks[tid], answers[tid])
+        except ValueError as exc:
+            failure = f"scoring error: {exc}"
+        del gold_tasks
+
+    if failure is None:
+        quality = 100.0 * sum(per_task.values()) / n
+        cost = usage["units"] / 1000.0 / n
+        values = {spec["primary"]: round(quality, 4), COST_METRIC: round(min(cost, BUDGET_KUNITS_PER_TASK), 4)}
+        if not all(math.isfinite(v) for v in values.values()):
+            failure = "non-finite metric"
+    if failure is not None:
+        values = failed_result(spec["primary"])
+        per_task = {tid: 0.0 for tid in ids}
+    diagnostics = {
+        "status": "ok" if failure is None else "failed",
+        "failure": failure,
+        "n_tasks": n,
+        "lm_usage": usage,
+        "wall_seconds": run["wall_seconds"],
+    }
+    result_path.write_text(json.dumps({"metrics": values, "diagnostics": diagnostics,
+                                       "per_task": per_task}, indent=1))
+    print(f"  {method}/{exp}: {values} ({diagnostics['status']}{': ' + failure if failure else ''})",
+          flush=True)
+    return values, diagnostics
+
+
+def build_output(results: dict, diags: dict, complete: bool) -> dict[str, Any]:
+    experiments = {}
+    for exp, spec in EXPERIMENTS.items():
+        experiments[spec["key"]] = {
+            "description": spec["description"],
+            "primary_metric": spec["primary"],
+            "metrics": metric_schema(spec["primary"]),
+            "results": results.get(exp, {}),
+            "_diagnostics": diags.get(exp, {}),
         }
-        if verbose:
-            print(f"  {exp_key} | {method_name} | {SLICE_NAME} n={len(sliced_rows)}")
-
-    if expected_methods is not None:
-        missing = []
-        for exp_key, method_names in sorted(expected_methods.items()):
-            for method_name in sorted(method_names):
-                if (exp_key, method_name) not in seen:
-                    missing.append(f"{exp_key}/{method_name}")
-        if missing:
-            raise SystemExit(
-                "ERROR: Test slice could not score every train-scored method: "
-                + ", ".join(missing)
-            )
-
-    return {"experiments": experiments}
+    return {"experiments": experiments, "_meta": {"split": SPLIT, "complete": complete}}
 
 
-def main(argv: list[str] | None = None) -> None:
-    args = build_argparser().parse_args(argv)
-    if not args.results_dir.is_dir():
-        raise SystemExit(f"ERROR: Results directory does not exist: {args.results_dir}")
-    expected_methods = load_expected_methods(args.expected_methods)
-    if expected_methods is None:
-        print(
-            f"WARNING: {args.expected_methods} not found; scoring every discovered method.",
-            file=sys.stderr,
-        )
-    scores = build_scores(args.results_dir, expected_methods=expected_methods, verbose=args.verbose)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(scores, indent=2) + "\n", encoding="utf-8")
-    print(f"Test scores written to: {args.output}")
+def write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--methods-dir", type=Path, default=ROOT / "scripts" / "methods")
+    ap.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    ap.add_argument("--runs-dir", type=Path, default=DEFAULT_RUNS)
+    ap.add_argument("--experiments", default=",".join(EXPERIMENTS))
+    ap.add_argument("--resume", action="store_true", help="reuse finished runs in --runs-dir")
+    args = ap.parse_args(argv)
+
+    if args.output.exists():
+        args.output.unlink()  # never leave a stale score file behind
+    if not args.resume and args.runs_dir.exists():
+        shutil.rmtree(args.runs_dir)
+    exps = [e.strip() for e in args.experiments.split(",") if e.strip()]
+    for e in exps:
+        if e not in EXPERIMENTS:
+            print(f"ERROR: unknown experiment {e}", file=sys.stderr)
+            return 2
+    methods = discover_methods(args.methods_dir)
+    if not methods:
+        print(f"ERROR: no methods found in {args.methods_dir} (expected <name>.sh files)", file=sys.stderr)
+        return 2
+    print(f"[{SPLIT}] methods: {', '.join(m for m, _ in methods)}", flush=True)
+
+    service = lm_server.LMService(MODEL_PATH).start()
+    results: dict[str, dict] = {}
+    diags: dict[str, dict] = {}
+    try:
+        for method, script in methods:
+            for exp in exps:
+                values, diag = evaluate_run(method, script, exp, service, args.runs_dir, args.resume)
+                results.setdefault(exp, {})[method] = values
+                diags.setdefault(exp, {})[method] = diag
+            write_json(args.output, build_output(results, diags, complete=False))
+    finally:
+        service.stop()
+    write_json(args.output, build_output(results, diags, complete=True))
+    print(f"[{SPLIT}] scores written to {args.output}", flush=True)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
