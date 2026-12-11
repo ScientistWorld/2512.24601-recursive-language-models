@@ -5,4 +5,4 @@ action: submit
 gpus: 2
 test: false
 milestone: core_claim_plus
-notes: "Rerun of the hardening check job: the first run got HTTP 403 from a host proxy on every request to the local LM service (all answers empty). The client now bypasses proxies and the evaluator sets NO_PROXY for methods; a preflight now aborts the job if the LM cannot be reached."
+notes: "Hardening check job, third attempt: previous run lost the evaluators to an OOM kill (runaway REPL allocation in a variant). Method processes now get an 8 GiB address-space cap from the evaluator; the reference RLM runs first on GPU0; completed (method, experiment) runs are resumed."
