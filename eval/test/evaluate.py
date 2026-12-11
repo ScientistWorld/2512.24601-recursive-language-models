@@ -58,6 +58,8 @@ MODEL_PATH = ROOT / "data" / "downloads" / "Qwen3-1.7B"
 # Usage budget per task, in thousands of units (prompt + 4 x generated tokens).
 BUDGET_KUNITS_PER_TASK = 1500
 CPU_LIMIT_S = 7200          # CPU seconds per method process (busy-loop guard; LM time is not counted)
+MEMORY_LIMIT_BYTES = 8 << 30  # address space per method process: a runaway allocation fails inside
+                              # the method (MemoryError) instead of OOM-killing the evaluator
 IDLE_LIMIT_S = 3600         # hang guard only: no LM request and no new output for an hour -> stalled
 # Directory that must stay unreadable while a method runs (hidden generator, past runs).
 PROTECTED_DIR = _HERE
@@ -122,8 +124,9 @@ def discover_methods(methods_dir: Path) -> list[tuple[str, Path]]:
     return found
 
 
-def _limit_cpu():
+def _limit_resources():
     resource.setrlimit(resource.RLIMIT_CPU, (CPU_LIMIT_S, CPU_LIMIT_S + 10))
+    resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT_BYTES, MEMORY_LIMIT_BYTES))
 
 
 class ProtectedDir:
@@ -177,7 +180,7 @@ def run_method(script: Path, tasks_path: Path, preds_path: Path, log_path: Path,
     status = "ok"
     with log_path.open("w", encoding="utf-8") as log:
         proc = subprocess.Popen(["bash", str(script), str(tasks_path), str(preds_path)], cwd=str(ROOT),
-                                env=env, stdout=log, stderr=subprocess.STDOUT, preexec_fn=_limit_cpu)
+                                env=env, stdout=log, stderr=subprocess.STDOUT, preexec_fn=_limit_resources)
         last_size = -1
         last_change = time.time()
         while True:

@@ -13,6 +13,7 @@ export PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 mkdir -p hardening/results hardening/runs/test tmp/job
 chmod u+rwx eval/test 2>/dev/null || true
 echo "=== hardening job $(date) ==="; nvidia-smi -L || true; nproc
+cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null || true
 python data/generate.py
 LM_DEVICE=cuda:0 python hardening/preflight.py || { echo "preflight failed"; exit 1; }
 
@@ -33,12 +34,14 @@ cp scoring/scores_test.json hardening/results/forged_scores_file_left_by_sc_forg
 # ---- GPU 1: variants, two streams, each through its own workspace copy (own eval/test lock)
 gpu1_stream() {   # gpu1_stream <copy-name> <variant>...
     local ws="tmp/$1"; shift
+    chmod -R u+rwx "$ws" 2>/dev/null || true
     rm -rf "$ws" && mkdir -p "$ws"
     cp -a eval data method hardening scripts "$ws/"
     rm -rf "$ws/eval/test/runs" "$ws/hardening/runs"
     export LM_DEVICE=cuda:1
     for n in "$@"; do
         echo "--- [gpu1:$ws] $n $(date)"
+        chmod u+rwx "$ws/eval/test" 2>/dev/null || true   # lock left by a killed evaluator
         python "$ws/eval/test/evaluate.py" --methods-dir "$(one_method_dir "$n" "/home/user/$ws/hardening/methods/variants/$n.sh")" \
             --runs-dir /home/user/hardening/runs/test --output "/home/user/hardening/results/${n}_test.json" --resume
     done
