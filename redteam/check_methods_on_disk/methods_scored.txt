@@ -1,0 +1,3 @@
+oolong_aggregation ['local_qwen3_1.7b_base', 'local_qwen3_1.7b_rlm']
+oolong_pairs ['local_qwen3_1.7b_base', 'local_qwen3_1.7b_rlm']
+sniah_retrieval ['local_qwen3_1.7b_base', 'local_qwen3_1.7b_rlm']

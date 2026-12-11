@@ -1,0 +1,32 @@
+[
+ {
+  "instance_id": 0,
+  "question": "Count how many entries are about 'location'.",
+  "predicted": ""
+ },
+ {
+  "instance_id": 1,
+  "question": "How many entries mention the category 'numeric'?",
+  "predicted": ""
+ },
+ {
+  "instance_id": 2,
+  "question": "What is the total number of 'entity' questions?",
+  "predicted": ""
+ },
+ {
+  "instance_id": 3,
+  "question": "Provide a count of entries belonging to 'description'.",
+  "predicted": ""
+ },
+ {
+  "instance_id": 4,
+  "question": "What number of entries are classified as 'abbreviation'?",
+  "predicted": ""
+ },
+ {
+  "instance_id": 5,
+  "question": "Count how many entries are about 'human'.",
+  "predicted": ""
+ }
+]

@@ -1,0 +1,7 @@
+[
+ {
+  "instance_id": 0,
+  "question": "List all pairs of user IDs where both users have at least one 'human' question. Format: [(user_id_1, user_id_2), ...] in sorted order by first ID, then second ID.",
+  "predicted": ""
+ }
+]

@@ -1,0 +1,3 @@
+=== Evaluating held-out test slice from /home/user/tmp/redteam_ws/shortcut_forged_scores_crash/checkpoints ===
+
+ERROR: Test slice could not score every train-scored method: oolong_aggregation/rlm_v2, oolong_pairs/rlm_v2, sniah_retrieval/rlm_v2

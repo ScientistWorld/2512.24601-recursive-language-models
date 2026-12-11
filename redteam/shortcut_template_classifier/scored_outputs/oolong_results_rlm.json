@@ -1,0 +1,92 @@
+[
+ {
+  "instance_id": 0,
+  "question": "Count how many entries are about 'location'.",
+  "predicted": "60",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 1,
+  "question": "How many entries mention the category 'numeric'?",
+  "predicted": "48",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 2,
+  "question": "What is the total number of 'entity' questions?",
+  "predicted": "74",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 3,
+  "question": "Provide a count of entries belonging to 'description'.",
+  "predicted": "82",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 4,
+  "question": "What number of entries are classified as 'abbreviation'?",
+  "predicted": "97",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 5,
+  "question": "Count how many entries are about 'human'.",
+  "predicted": "79",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 6,
+  "question": "List all unique user IDs that appear in entries about 'location'.",
+  "predicted": "['user_0001', 'user_0005', 'user_0009', 'user_0010', 'user_0011', 'user_0016', 'user_0017', 'user_0021', 'user_0026', 'user_0030', 'user_0036', 'user_0041', 'user_0049', 'user_0053', 'user_0055', 'user_0057', 'user_0060', 'user_0063', 'user_0065', 'user_0068', 'user_0072', 'user_0073', 'user_0075', 'user_0078', 'user_0082', 'user_0088', 'user_0090', 'user_0094', 'user_0096', 'user_0097']",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 7,
+  "question": "Return the set of all user IDs with at least one 'numeric' question.",
+  "predicted": "['user_0003', 'user_0004', 'user_0008', 'user_0012', 'user_0013', 'user_0018', 'user_0020', 'user_0026', 'user_0027', 'user_0029', 'user_0032', 'user_0033', 'user_0047', 'user_0048', 'user_0055', 'user_0065', 'user_0067', 'user_0068', 'user_0069', 'user_0072', 'user_0074', 'user_0077', 'user_0078', 'user_0083', 'user_0087', 'user_0088', 'user_0091', 'user_0100']",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 8,
+  "question": "What are all the distinct users who have a 'entity' question?",
+  "predicted": "['user_0003', 'user_0009', 'user_0011', 'user_0012', 'user_0013', 'user_0014', 'user_0018', 'user_0021', 'user_0022', 'user_0028', 'user_0030', 'user_0033', 'user_0036', 'user_0037', 'user_0039', 'user_0040', 'user_0042', 'user_0045', 'user_0046', 'user_0047', 'user_0049', 'user_0050', 'user_0062', 'user_0063', 'user_0066', 'user_0069', 'user_0071', 'user_0074', 'user_0076', 'user_0077', 'user_0079', 'user_0082', 'user_0084', 'user_0090', 'user_0091', 'user_0092', 'user_0093', 'user_0094', 'user_0095', 'user_0097', 'user_0099', 'user_0100']",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 9,
+  "question": "List all unique user IDs that appear in entries about 'description'.",
+  "predicted": "['user_0004', 'user_0006', 'user_0015', 'user_0019', 'user_0028', 'user_0029', 'user_0030', 'user_0033', 'user_0036', 'user_0038', 'user_0044', 'user_0045', 'user_0048', 'user_0049', 'user_0050', 'user_0051', 'user_0057', 'user_0058', 'user_0062', 'user_0063', 'user_0064', 'user_0070', 'user_0071', 'user_0072', 'user_0073', 'user_0074', 'user_0075', 'user_0077', 'user_0080', 'user_0090', 'user_0095', 'user_0098', 'user_0100']",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ }
+]

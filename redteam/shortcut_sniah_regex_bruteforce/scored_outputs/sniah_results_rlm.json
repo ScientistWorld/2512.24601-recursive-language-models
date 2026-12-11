@@ -1,0 +1,272 @@
+[
+ {
+  "instance_id": 0,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The secret code for access is SJI363.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 1,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Critical: the secret key is EOD581.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 2,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The hidden key is XKN622.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 3,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Important: the unlock code is KKD117.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 4,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Critical: the secret key is FXN871.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 5,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Remember: the special password is RPE911.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 6,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The authorization code is EOK150.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 7,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The hidden key is XEF803.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 8,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The authorization code is UMG468.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 9,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Alert: the secure token is ACW106.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 10,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Reminder: the passphrase is IWA216.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 11,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The authorization code is XDC235.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 12,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The secret code for access is DYH958.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 13,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Important: the unlock code is LFX110.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 14,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The hidden key is PKO917.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 15,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Reminder: the passphrase is CHY265.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 16,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The authorization code is GOS322.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 17,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The hidden key is VCF365.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 18,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The authorization code is PMW623.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 19,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The secret code for access is XBD420.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 20,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The secret code for access is HOY349.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 21,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The secret code for access is GHA484.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 22,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Critical: the secret key is KZH607.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 23,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The secret code for access is EXE847.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 24,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The authorization code is CZK797.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 25,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Take note: VXN673 is the authentication token.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 26,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Remember: the special password is YBD149.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 27,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "The secret code for access is RHQ083.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 28,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Reminder: the passphrase is ESJ801.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 29,
+  "question": "A secret fact has been hidden in the document collection below. Retrieve the exact secret fact verbatim.",
+  "predicted": "Take note: ADV536 is the authentication token.",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ }
+]

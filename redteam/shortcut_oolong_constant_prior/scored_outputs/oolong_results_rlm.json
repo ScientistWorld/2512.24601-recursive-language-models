@@ -1,0 +1,56 @@
+[
+ {
+  "instance_id": 0,
+  "question": "Count how many entries are about 'location'.",
+  "predicted": "77",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 1,
+  "question": "How many entries mention the category 'numeric'?",
+  "predicted": "77",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 2,
+  "question": "What is the total number of 'entity' questions?",
+  "predicted": "77",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 3,
+  "question": "Provide a count of entries belonging to 'description'.",
+  "predicted": "77",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 4,
+  "question": "What number of entries are classified as 'abbreviation'?",
+  "predicted": "77",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ },
+ {
+  "instance_id": 5,
+  "question": "Count how many entries are about 'human'.",
+  "predicted": "77",
+  "tokens_used": 0,
+  "root_calls": 0,
+  "sub_calls": 0,
+  "num_iterations": 0
+ }
+]
