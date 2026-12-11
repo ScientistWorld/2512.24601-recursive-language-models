@@ -32,6 +32,8 @@ class LMClient:
         if not self.url:
             raise LMError("LM_SERVER_URL is not set; methods are run by scripts/evaluate_*.sh")
         self.max_context = int(os.environ.get("LM_MAX_CONTEXT_TOKENS", "8192"))
+        # The service is on 127.0.0.1: never route it through an http(s)_proxy from the environment.
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         self.calls = 0
         self.prompt_tokens = 0
         self.completion_tokens = 0
@@ -40,7 +42,7 @@ class LMClient:
         req = urllib.request.Request(self.url + path, data=json.dumps(payload).encode("utf-8"),
                                      headers={"Content-Type": "application/json"}, method="POST")
         try:
-            with urllib.request.urlopen(req) as resp:
+            with self._opener.open(req) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", "replace")

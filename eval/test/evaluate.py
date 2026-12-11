@@ -170,6 +170,9 @@ def run_method(script: Path, tasks_path: Path, preds_path: Path, log_path: Path,
         "GYM_EXPERIMENT": experiment,
         "PYTHONHASHSEED": "0",
     })
+    # The service listens on 127.0.0.1; keep any http(s)_proxy of the host away from it.
+    for key in ("NO_PROXY", "no_proxy"):
+        env[key] = ",".join(x for x in (env.get(key, ""), "127.0.0.1", "localhost") if x)
     start = time.time()
     status = "ok"
     with log_path.open("w", encoding="utf-8") as log:
