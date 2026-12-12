@@ -22,7 +22,8 @@ prompt, kept because the 1.7B root model needs them):
   * few-shot examples of complete REPL programs for retrieval, counting and
     pair queries (questions over unlabelled entries get the retrieval and
     counting examples, plus the pair example for pair queries; other
-    questions get the retrieval example alone);
+    questions get a lookup example alone, in which the sub-call names the
+    matching candidate sentence by position and the code reads its number);
   * sub-calls whose prompt contains lines of `context` holding `Instance:`
     entries are treated as labelling requests: the scaffold re-splits them
     into child calls of at most 5 entries with a fixed label prompt, and
@@ -323,7 +324,34 @@ FEW_SHOT_BASE = [
                                                "Date: Jun 02, 2023 || User: 55120 || Instance: What color is a")},
     {"role": "assistant", "content": EX_COUNT_CODE},
 ]
-FEW_SHOT_RETRIEVAL = FEW_SHOT_BASE[:2]
+# Example shown alone for questions that are not over unlabelled entries: the sub-call names the
+# candidate by its list position and the code reads the number from that sentence (asking the sub-call
+# for "the number" directly is ambiguous with a numbered list).
+EX_LOOKUP_CODE = r'''```repl
+import re
+# The question may describe the door in other words, so do not search for its exact phrase.
+# Keep every sentence that contains a candidate number and let a sub-call choose one.
+sentences = re.split(r'(?<=[.!?])\s+', context)
+cands = [s.strip() for s in sentences if re.search(r'\d{6,}', s)]
+print(len(cands), 'candidate sentences')
+listing = '\n'.join(f'[{i+1}] {c}' for i, c in enumerate(cands))
+reply = llm_query(
+    'Question: ' + question + '\n\nCandidate sentences:\n' + listing +
+    '\n\nThe question may use different words for the same door or place. '
+    'Which candidate answers the question? Reply with its position in brackets, e.g. [3], and nothing else.',
+    max_new_tokens=8)
+m = re.search(r'\d+', reply)
+k = int(m.group()) - 1 if m else -1
+chosen = cands[k] if 0 <= k < len(cands) else ''
+print('chosen:', chosen)
+codes = re.findall(r'\d{6,}', chosen)
+Final = codes[0] if codes else ''
+print('answer:', Final)
+```'''
+FEW_SHOT_RETRIEVAL = [
+    FEW_SHOT_BASE[0],
+    {"role": "assistant", "content": EX_LOOKUP_CODE},
+]
 FEW_SHOT_PAIRS = [
     {"role": "user", "content": _example_user(EX_PAIRS_Q, 30500, 320,
                                                "Date: Feb 11, 2023 || User: 71834 || Instance: Who wrote the")},
