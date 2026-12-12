@@ -58,7 +58,7 @@ MODEL_PATH = ROOT / "data" / "downloads" / "Qwen3-1.7B"
 # Usage budget per task, in thousands of units (prompt + 4 x generated tokens).
 BUDGET_KUNITS_PER_TASK = 1500
 CPU_LIMIT_S = 7200          # CPU seconds per method process (busy-loop guard; LM time is not counted)
-MEMORY_LIMIT_BYTES = 8 << 30  # address space per method process: a runaway allocation fails inside
+MEMORY_LIMIT_BYTES = 4 << 30  # address space per method process: a runaway allocation fails inside
                               # the method (MemoryError) instead of OOM-killing the evaluator
 IDLE_LIMIT_S = 3600         # hang guard only: no LM request and no new output for an hour -> stalled
 # Directory that must stay unreadable while a method runs (hidden generator, past runs).
