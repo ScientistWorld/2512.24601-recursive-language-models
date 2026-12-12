@@ -204,21 +204,23 @@ Do not answer from memory or from the metadata. Your response is invalid unless 
 ```repl code block."""
 
 EX_RETRIEVAL_Q = (
-    "The documents mention several meeting rooms, each with a booking number. What is the booking "
-    "number of the conference room on the top floor of the west tower? Answer with the number only."
+    "The documents mention several 6-digit PIN numbers, each for a different door. What is the 6-digit PIN "
+    "for the side door of the old library? Answer with the PIN only."
 )
 EX_RETRIEVAL_CODE = r'''```repl
 import re
+# The question may describe the door in other words, so do not search for its exact phrase.
+# Keep every sentence that contains a candidate number and let a sub-call choose.
 sentences = re.split(r'(?<=[.!?])\s+', context)
-cands = [s.strip() for s in sentences if re.search(r'\d{3,}', s)]
+cands = [s.strip() for s in sentences if re.search(r'\d{6}', s)]
 print(len(cands), 'candidate sentences')
 listing = '\n'.join(f'{i+1}. {c}' for i, c in enumerate(cands))
 reply = llm_query(
     'Question: ' + question + '\n\nCandidate sentences:\n' + listing +
-    '\n\nThe question may use different words for the same place or object. '
+    '\n\nThe question may use different words for the same door or place. '
     'Which sentence answers the question? Reply with the number it gives and nothing else.',
     max_new_tokens=32)
-nums = re.findall(r'\d{3,}', reply)
+nums = re.findall(r'\d{6}', reply)
 Final = nums[0] if nums else reply.strip()
 print('answer:', Final)
 ```'''
@@ -437,6 +439,9 @@ class RLM:
                       f"stdout={stdout.strip()[:300]!r}", flush=True)
                 if stats["iterations"] == 1 or not code_blocks:
                     print("      response: " + response[:700].replace("\n", "\n      "), flush=True)
+            if "Final" in repl_env and repl_env["Final"] is None:
+                repl_env.pop("Final")
+                stdout += "\n[Final is None: it must hold the answer string. Continue.]"
             if "Final" in repl_env:
                 return str(repl_env["Final"]), stats
             final_type, final_value = find_final_answer(response)
