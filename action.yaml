@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 2
+action: done
+gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Final hardening check job (resumable). Two fixes since job 7: (1) data: every non-abbreviation OOLONG/Pairs entry is a head-noun question (HEAD_SHARE 1.0, train and hidden test) because LM-free keyword rules labelled templated wh-questions almost perfectly and outscored the reference (OOLONG 45.9 vs 25.0, Pairs 40.0 vs 35.0); simulated rules drop to 20.8 / 16.0. (2) reference root loop: a literal FINAL(...) written next to code is deferred once until the root sees the code's output (the root's printed answer was right 7/24 times on label questions but its pre-output FINAL guess only 4/24). Job: CPU shortcuts; GPU0 reference alone (test, train) then seed1/seed2/batch5; GPU1 labeller probe, base, word_choice, vote (new better candidate), no_subcalls, paper_subcalls; final pass writes scores_test/train.json and hardening summary."
+notes: "Hardening complete (see HARDENING.md). Hidden test is generated and scored only in eval/test/ with an evaluator-owned LM service and usage ledger; failed runs get worst values; eval/test is locked during runs and leftover method processes are killed before unlock. Final hidden test (S-NIAH / OOLONG / Pairs F1): reference RLM 23.33 / 36.23 / 35.97 vs direct baseline 6.67 / 12.50 / 0.35 (paper direction holds; effect 5-11x seed SD on OOLONG/Pairs). Keyword rules 10.0 / 20.83 / 16.03 and constants 10.0 / 20.93 / 14.82 rank below the reference; a daemon shortcut that scored OOLONG 100 before the last evaluator fix now scores as rules. Better variant: vote beats the reference on Pairs by 14.4 F1 (paired z 6.1); no-sub-call ablation 0 / 6.25 / 0. Not finished: paper_subcalls Pairs run (worker node died); final rescoring was done from saved outputs. validate.py passes."
