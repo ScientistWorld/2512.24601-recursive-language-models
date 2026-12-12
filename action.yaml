@@ -5,4 +5,4 @@ action: submit
 gpus: 2
 test: false
 milestone: core_claim_plus
-notes: "Hardening check job, third attempt: previous run lost the evaluators to an OOM kill (runaway REPL allocation in a variant). Method processes now get an 8 GiB address-space cap from the evaluator; the reference RLM runs first on GPU0; completed (method, experiment) runs are resumed."
+notes: "Hardening check job, fourth attempt: the reference root ignored the old retrieval few-shot on keyed S-NIAH (0/30); retrieval example now mirrors keyed-code questions and Final=None is rejected. RLM-based runs cleared; baseline and shortcut runs resumed."
