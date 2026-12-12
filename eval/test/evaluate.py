@@ -77,8 +77,10 @@ EXPERIMENTS = {
     "oolong": {
         "key": "oolong_aggregation",
         "primary": "accuracy",
-        "description": ("Linear aggregation: count the instances of one semantic label among ~450 "
-                        "unlabelled questions (~10K tokens, longer than the 8K window); score 0.75^|error|."),
+        "description": ("Linear aggregation over ~450 unlabelled questions (~10K tokens, longer than the 8K "
+                        "window): how many have a given semantic label (score 0.75^|error|), which label is the "
+                        "most / least common, or whether one label is more or less common than another (exact "
+                        "match); OOLONG trec_coarse question forms."),
     },
     "oolong_pairs": {
         "key": "oolong_pairs",

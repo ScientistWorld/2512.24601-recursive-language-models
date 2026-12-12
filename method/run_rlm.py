@@ -19,15 +19,20 @@ until the code sets `Final` or the root writes FINAL(...).
 
 Scaffold choices of this reproduction (departures from the paper's generic
 prompt, kept because the 1.7B root model needs them):
-  * few-shot examples of complete REPL programs for retrieval, counting and
-    pair queries (questions over unlabelled entries get the retrieval and
-    counting examples, plus the pair example for pair queries; other
-    questions get a lookup example alone, in which the sub-call names the
-    matching candidate sentence by position and the code reads its number);
+  * few-shot examples of complete REPL programs: questions over unlabelled
+    entries get a label-aggregation example (label every entry, count the
+    labels, answer count / most-least common / comparison questions from
+    the counts), plus a pair-query example for pair queries; other
+    questions get a retrieval example in which the sub-call names the
+    matching candidate sentence by position and the code reads its number;
+  * a system-prompt rule that meaning-dependent questions must go through
+    llm_query in a loop (the 1.7B root otherwise writes keyword rules);
   * sub-calls whose prompt contains lines of `context` holding `Instance:`
-    entries are treated as labelling requests: the scaffold re-splits them
-    into child calls of at most 5 entries with a fixed label prompt, and
-    returns LABELS=/COUNT=/USERS= in the format the caller asked for.
+    entries are treated as labelling requests: the scaffold labels each
+    entry with its own child call (fixed label prompt with one example per
+    label; the LM's next-token log-probabilities pick one of six option
+    letters) and returns LABELS=/COUNT=/USERS= in the format the caller
+    asked for.
 
 Baseline: one direct call with as much of the document as fits in the window
 (question before and after the document).
@@ -86,6 +91,27 @@ LABEL_GUIDE = (
     "Return exactly one line and no other text:\n"
     "LABELS=<comma-separated labels, one per question, in order>\n\n"
 )
+
+
+# Per-entry labelling (the default child call): one short call per entry; the LM's next-token
+# log-probabilities choose among the six option letters.
+CHOICE_LETTERS = "ABCDEF"
+CHOICE_EXAMPLES = [
+    ("Why do some trees lose their leaves in autumn?", "A"),
+    ("Which breed of dog was bred to herd sheep?", "B"),
+    ("Which novelist wrote the first detective story?", "C"),
+    ("How far is the moon from the earth?", "D"),
+    ("Which river flows through the old capital?", "E"),
+    ("What does the abbreviation UN stand for?", "F"),
+]
+
+
+def choice_prompt(question: str) -> str:
+    guide = LABEL_GUIDE.split("Return exactly")[0].replace("label each numbered question", "label the question")
+    options = "\n".join(f"{CHOICE_LETTERS[i]}) {lab}" for i, lab in enumerate(LABELS))
+    shots = "\n".join(f"Question: {q}\nAnswer: {a}" for q, a in CHOICE_EXAMPLES)
+    return (f"{guide}Options:\n{options}\n\nExamples:\n{shots}\n\n"
+            f"Reply with one letter.\nQuestion: {question}\nAnswer:")
 
 
 def canonical_label(text: str) -> str | None:
@@ -199,6 +225,10 @@ Useful strategies:
 - Questions that depend on the meaning of every line: split the lines into chunks, call llm_query on
   every chunk inside a loop, parse the returned values, and aggregate them in Python.
 
+If the answer depends on the meaning of every line (for example a label or category of each entry),
+you must send the lines to llm_query in chunks inside a loop and aggregate the replies in Python.
+Keyword or regex rules cannot decide what a line means.
+
 When you are done, assign the answer string to the Python variable `Final` inside a repl block,
 or write:
 ```final
@@ -211,48 +241,42 @@ EX_RETRIEVAL_Q = (
     "The documents mention several 6-digit PIN numbers, each for a different door. What is the 6-digit PIN "
     "for the side door of the old library? Answer with the PIN only."
 )
-EX_RETRIEVAL_CODE = r'''```repl
-import re
-# The question may describe the door in other words, so do not search for its exact phrase.
-# Keep every sentence that contains a candidate number and let a sub-call choose.
-sentences = re.split(r'(?<=[.!?])\s+', context)
-cands = [s.strip() for s in sentences if re.search(r'\d{6,}', s)]
-print(len(cands), 'candidate sentences')
-listing = '\n'.join(f'{i+1}. {c}' for i, c in enumerate(cands))
-reply = llm_query(
-    'Question: ' + question + '\n\nCandidate sentences:\n' + listing +
-    '\n\nThe question may use different words for the same door or place. '
-    'Which sentence answers the question? Reply with the number it gives and nothing else.',
-    max_new_tokens=32)
-nums = re.findall(r'\d{6,}', reply)
-Final = nums[0] if nums else reply.strip()
-print('answer:', Final)
-```'''
-
 EX_COUNT_Q = (
     "The context is a list of instances, one per line. Each instance is a question that a user asked on "
     "a date. Each of the questions can be labelled as one of the labels (the data does not provide the "
     "labels, you need to figure out the label from the semantics of the question): "
-    + ", ".join(LABELS) + ". How many instances should be labelled as 'entity'? Give your final "
+    + ", ".join(LABELS) + ". How many instances should be labelled as 'location'? Give your final "
     "answer as a single integer."
 )
 EX_COUNT_CODE = r'''```repl
 import re
-LABEL_NAMES = 'description and abstract concept, entity, human being, numeric value, location, abbreviation'
-target = re.search(r"labelled as '([^']+)'", question).group(1)
+from collections import Counter
+LABEL_NAMES = ['description and abstract concept', 'entity', 'human being', 'numeric value', 'location', 'abbreviation']
 lines = [l for l in context.splitlines() if 'Instance:' in l]
 labels = []
 for start in range(0, len(lines), 20):
     chunk = lines[start:start + 20]
     reply = llm_query(
-        'Label each instance by the type of answer its question asks for. Labels: ' + LABEL_NAMES +
+        'Label each instance by the type of answer its question asks for. Labels: ' + ', '.join(LABEL_NAMES) +
         '.\nReturn exactly LABELS=<comma-separated labels, one per instance, in order>.\n\n' + '\n'.join(chunk),
         max_new_tokens=300)
     m = re.search(r'LABELS\s*=\s*(.*)', reply)
     got = [x.strip() for x in m.group(1).split(',')] if m else []
     labels += (got + ['unknown'] * len(chunk))[:len(chunk)]
-    print(f'labelled {len(labels)}/{len(lines)}')
-Final = str(sum(1 for x in labels if x == target))
+counts = Counter(labels)
+print({lab: counts[lab] for lab in LABEL_NAMES})
+# Answer the question from the label counts.
+q = question.lower()
+named = [x for x in re.findall(r"'([^']+)'", question) if x in LABEL_NAMES]
+if 'how many' in q:
+    Final = str(counts[named[0]])
+elif 'most common' in q:
+    Final = max(LABEL_NAMES, key=lambda lab: counts[lab])
+elif 'least common' in q:
+    Final = min(LABEL_NAMES, key=lambda lab: counts[lab])
+else:  # is label A more common, less common, or the same frequency as label B?
+    a, b = named[0], named[1]
+    Final = 'more common' if counts[a] > counts[b] else ('less common' if counts[a] < counts[b] else 'same frequency')
 print('answer:', Final)
 ```'''
 
@@ -316,18 +340,13 @@ def _example_user(question: str, n_chars: int, n_lines: int, head: str) -> str:
     )
 
 
-FEW_SHOT_BASE = [
-    {"role": "user", "content": _example_user(EX_RETRIEVAL_Q, 412000, 210,
-                                               "The facilities team reviewed the parking rules on Monday. The ")},
-    {"role": "assistant", "content": EX_RETRIEVAL_CODE},
-    {"role": "user", "content": _example_user(EX_COUNT_Q, 61000, 640,
-                                               "Date: Jun 02, 2023 || User: 55120 || Instance: What color is a")},
-    {"role": "assistant", "content": EX_COUNT_CODE},
-]
-# Example shown alone for questions that are not over unlabelled entries: the sub-call names the
-# candidate by its list position and the code reads the number from that sentence (asking the sub-call
-# for "the number" directly is ambiguous with a numbered list).
-EX_LOOKUP_CODE = r'''```repl
+EX_RETRIEVAL_Q = (
+    "The documents mention several 6-digit PIN numbers, each for a different door. What is the 6-digit PIN "
+    "for the side door of the old library? Answer with the PIN only."
+)
+# The sub-call names the matching candidate by its list position and the code reads the number from that
+# sentence (asking the sub-call for "the number" directly is ambiguous with a numbered list).
+EX_RETRIEVAL_CODE = r'''```repl
 import re
 # The question may describe the door in other words, so do not search for its exact phrase.
 # Keep every sentence that contains a candidate number and let a sub-call choose one.
@@ -348,9 +367,18 @@ codes = re.findall(r'\d{6,}', chosen)
 Final = codes[0] if codes else ''
 print('answer:', Final)
 ```'''
+
+# Questions over unlabelled entries get the label-aggregation example (plus the pair example for pair
+# queries); other questions get the retrieval example.
+FEW_SHOT_LABELS = [
+    {"role": "user", "content": _example_user(EX_COUNT_Q, 61000, 640,
+                                               "Date: Jun 02, 2023 || User: 55120 || Instance: What color is a")},
+    {"role": "assistant", "content": EX_COUNT_CODE},
+]
 FEW_SHOT_RETRIEVAL = [
-    FEW_SHOT_BASE[0],
-    {"role": "assistant", "content": EX_LOOKUP_CODE},
+    {"role": "user", "content": _example_user(EX_RETRIEVAL_Q, 412000, 210,
+                                               "The facilities team reviewed the parking rules on Monday. The ")},
+    {"role": "assistant", "content": EX_RETRIEVAL_CODE},
 ]
 FEW_SHOT_PAIRS = [
     {"role": "user", "content": _example_user(EX_PAIRS_Q, 30500, 320,
@@ -369,11 +397,12 @@ SUBCALL_SYSTEM = ("You are a precise sub-call inside a recursive language model.
 class RLM:
     def __init__(self, lm: LMClient, max_iterations: int = MAX_ITERATIONS_RLM,
                  max_new_tokens: int = MAX_NEW_TOKENS_ROOT, child_batch: int = CHILD_BATCH,
-                 verbose: bool = True):
+                 label_mode: str = "choice", verbose: bool = True):
         self.lm = lm
         self.max_iterations = max_iterations
         self.max_new_tokens = max_new_tokens
-        self.child_batch = child_batch
+        self.child_batch = child_batch      # entries per child call when label_mode == "batch"
+        self.label_mode = label_mode        # "choice": one call per entry; "batch": LABELS= lists
         self.verbose = verbose
 
     # ---- sub-calls -------------------------------------------------------
@@ -385,6 +414,8 @@ class RLM:
             return "[ERROR: sub-call prompt is longer than the model window; send a smaller chunk]"
 
     def label_entries(self, questions: list[str]) -> list[str]:
+        if self.label_mode == "choice":
+            return [self.choose_label(q) for q in questions]
         labels: list[str] = []
         for start in range(0, len(questions), self.child_batch):
             batch = questions[start:start + self.child_batch]
@@ -392,6 +423,22 @@ class RLM:
             reply = self.plain_subcall(prompt, max_new_tokens=16 * len(batch) + 16)
             labels += label_from_reply(reply, len(batch))
         return labels
+
+    def choose_label(self, question: str) -> str:
+        try:
+            res = self.lm.generate([{"role": "user", "content": choice_prompt(question)}],
+                                   max_new_tokens=1, top_logprobs=20)
+        except WindowExceeded:
+            return "unknown"
+        best, best_lp = None, -1e9
+        for tok, lp in (res.get("logprobs") or [[]])[0]:
+            t = tok.strip()
+            if len(t) == 1 and t in CHOICE_LETTERS and lp > best_lp:
+                best, best_lp = t, lp
+        if best is None:
+            t = res["text"].strip()[:1]
+            best = t if t in CHOICE_LETTERS else None
+        return LABELS[CHOICE_LETTERS.index(best)] if best else "unknown"
 
     def make_llm_query(self, context: str, question: str, stats: dict[str, int]):
         context_lines = {line.strip() for line in context.splitlines() if "Instance:" in line}
@@ -452,7 +499,7 @@ class RLM:
             "Write Python to inspect `context`. Keep printed output concise."
         )
         if "can be labelled" in question.lower():   # questions over unlabelled entries
-            few_shot = FEW_SHOT_BASE + (FEW_SHOT_PAIRS if "pairs of user ids" in question.lower() else [])
+            few_shot = FEW_SHOT_LABELS + (FEW_SHOT_PAIRS if "pairs of user ids" in question.lower() else [])
         else:                                        # other questions: the retrieval example alone
             few_shot = FEW_SHOT_RETRIEVAL
         base = [{"role": "system", "content": RLM_SYSTEM_PROMPT}, *few_shot,

@@ -72,7 +72,28 @@ def score_pairs_f1(answer: str, gold: list[list[str]]) -> float:
     return 2 * precision * recall / (precision + recall)
 
 
-SCORERS = {"code": score_code, "count": score_count, "pairs_f1": score_pairs_f1}
+LABEL_NAMES = ["description and abstract concept", "entity", "human being", "numeric value", "location",
+               "abbreviation"]
+COMPARE_WORDS = ["more common", "less common", "same frequency"]
+
+
+def _single_mention(answer: str, options: list[str]) -> str | None:
+    """The one option the answer names (whole words, case-insensitive); None if zero or several."""
+    low = answer.lower()
+    found = {o for o in options if re.search(r"(?<![a-z])" + re.escape(o) + r"(?![a-z])", low)}
+    return found.pop() if len(found) == 1 else None
+
+
+def score_label(answer: str, gold: str) -> float:
+    return 1.0 if _single_mention(answer, LABEL_NAMES) == gold else 0.0
+
+
+def score_compare(answer: str, gold: str) -> float:
+    return 1.0 if _single_mention(answer, COMPARE_WORDS) == gold else 0.0
+
+
+SCORERS = {"code": score_code, "count": score_count, "pairs_f1": score_pairs_f1, "label": score_label,
+           "compare": score_compare}
 
 
 def score_task(task: dict[str, Any], answer: str) -> float:

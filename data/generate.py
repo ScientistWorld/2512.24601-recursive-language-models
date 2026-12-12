@@ -53,7 +53,7 @@ LABEL_ARTICLE = {
 SNIAH_SCALES = {"8k": 8 * 1024, "32k": 32 * 1024, "128k": 128 * 1024}  # tokens (~4 chars each)
 SNIAH_PER_SCALE = 5
 SNIAH_DECOYS = 15
-OOLONG_TASKS_PER_LABEL = 4
+OOLONG_TASKS = 24
 OOLONG_ENTRIES = 450
 PAIRS_ENTRIES = 300
 PAIRS_USERS = 100
@@ -437,36 +437,74 @@ def generate_sniah() -> list[dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
-# OOLONG (per-label counting)
+# OOLONG (counting / most-least common / comparison over unlabelled entries)
 # ---------------------------------------------------------------------------
 
-def oolong_question(label: str) -> str:
-    return (
+# OOLONG question types (as in OOLONG trec_coarse): how many instances have a label (scored
+# 0.75^|error|), which label is the most / least common, and whether one label is more common, less
+# common or as frequent as another (exact match). Each task has its own context; contexts whose answer
+# would hinge on a near-tie (margin < 3) are redrawn.
+OOLONG_TYPES = ["count", "most_common", "least_common", "compare"]
+
+
+def oolong_question(qtype: str, a: str | None = None, b: str | None = None) -> str:
+    head = (
         "The context is a list of instances, one per line. Each instance is a question that a user asked "
         "on a date. Each of the questions can be labelled as one of the labels (the data does not provide "
         "the labels, you need to figure out the label from the semantics of the question): "
-        f"{LABEL_LIST_TEXT}. How many instances should be labelled as '{label}'? "
-        "Give your final answer as a single integer."
+        f"{LABEL_LIST_TEXT}. "
     )
+    if qtype == "count":
+        return head + f"How many instances should be labelled as '{a}'? Give your final answer as a single integer."
+    if qtype in ("most_common", "least_common"):
+        word = "most" if qtype == "most_common" else "least"
+        return head + (f"Which of the labels is the {word} common in the data? "
+                       "Give your final answer as the label only.")
+    return head + (f"Is the label '{a}' more common, less common, or the same frequency as the label '{b}' "
+                   "in the data? Give your final answer as 'more common', 'less common', or 'same frequency'.")
+
+
+def oolong_gold(qtype: str, rows: list, rng):
+    """Return (answer, a, b, scoring) or None when the context gives a near-tie."""
+    counts = {lab: sum(1 for r in rows if r["label"] == lab) for lab in LABELS}
+    order = sorted(LABELS, key=lambda lab: counts[lab])
+    if qtype == "count":
+        a = rng.choice(LABELS)
+        return counts[a], a, None, "count"
+    if qtype == "most_common":
+        if counts[order[-1]] - counts[order[-2]] < 3:
+            return None
+        return order[-1], None, None, "label"
+    if qtype == "least_common":
+        if counts[order[1]] - counts[order[0]] < 3:
+            return None
+        return order[0], None, None, "label"
+    a, b = rng.sample(LABELS, 2)
+    if abs(counts[a] - counts[b]) < 3:
+        return None
+    return ("more common" if counts[a] > counts[b] else "less common"), a, b, "compare"
 
 
 def generate_oolong() -> list[dict[str, Any]]:
     tasks = []
-    k = 0
-    for rep in range(OOLONG_TASKS_PER_LABEL):
-        for label in LABELS:
-            rng = random.Random(SEED * 7 + k)
+    for k in range(OOLONG_TASKS):
+        qtype = OOLONG_TYPES[k % len(OOLONG_TYPES)]
+        for attempt in range(1000):
+            rng = random.Random(SEED * 7 + k * 1000 + attempt)
             context, rows = build_entry_context(rng, OOLONG_ENTRIES, PAIRS_USERS)
-            tasks.append({
-                "id": f"oolong-train-{k}",
-                "experiment": "oolong",
-                "context": context,
-                "question": oolong_question(label),
-                "answer": sum(1 for r in rows if r["label"] == label),
-                "scoring": "count",
-                "target_label": label,
-            })
-            k += 1
+            got = oolong_gold(qtype, rows, rng)
+            if got is not None:
+                break
+        answer, a, b, scoring = got
+        tasks.append({
+            "id": f"oolong-train-{k}",
+            "experiment": "oolong",
+            "context": context,
+            "question": oolong_question(qtype, a, b),
+            "answer": answer,
+            "scoring": scoring,
+            "question_type": qtype,
+        })
     return tasks
 
 
