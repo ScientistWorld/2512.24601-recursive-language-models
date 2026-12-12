@@ -221,3 +221,4 @@ python_wheels/
 *.bundle
 *.bundle.lock
 core.[0-9]*
+hardening/results/mem.log

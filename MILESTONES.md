@@ -108,5 +108,11 @@
 - Validated that method-agnostic docs, evaluation code, train/test artifacts, and download paths are suitable for a scaled local gym.
 - Documented that local reproduced method rows in `reference.json` are validator placeholders, while measured local results live in `scores.json`.
 
+### [2026-12-12 19:00] - core_claim_plus
+- Hardening: the hidden test is now generated and scored only inside `eval/test/` (in-memory gold, evaluator-owned LM service and usage ledger, every method in `scripts/methods/` scored, failed runs worst-valued, `eval/test/` locked during runs, leftover method processes killed). Details and all shortcut results in `HARDENING.md`.
+- Final hidden test (S-NIAH / OOLONG / Pairs F1): reference RLM 23.33 / 36.23 / 35.97 vs direct baseline 6.67 / 12.50 / 0.35; LM-free keyword rules 10.0 / 20.8 / 16.0 and constant answers 10.0 / 20.9 / 14.8 rank below the reference.
+- Better variants exist (one call per entry scoring label words: Pairs +6.1; two-prompt vote: Pairs +14.4, paired z 6.1); the paper's no-sub-call ablation collapses to 0 / 6.3 / 0.
+- Milestone stays `core_claim_plus`: the core claim (recursive sub-calls over a REPL-held context beat direct prompting on retrieval, linear and pairwise aggregation) holds on three scaled settings; BrowseComp+, CodeQA, the paper's cost comparisons and the fine-tuning result are not reproduced.
+
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.

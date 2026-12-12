@@ -1,7 +1,7 @@
 {
   "experiments": {
     "sniah_retrieval": {
-      "description": "Keyed retrieval: find the one access code whose lock is described (in different words) by the question, among 16 codes hidden in 8K-128K-token haystacks. Paper values (_paper_*) are GPT-5 at the shortest lengths of Figure 1; the gym's setting is scaled (Qwen3-1.7B, 8K window, 8K-128K haystacks, keyed needles with decoys).",
+      "description": "Keyed retrieval: find the one access code whose lock is described (in different words) by the question, among 16 codes hidden in 8K-128K-token haystacks. Paper values (_paper_*) are GPT-5 at the shortest lengths of Figure 1; the gym's setting is scaled (Qwen3-1.7B, 8K window, 8K-128K haystacks, keyed needles with decoys). local_qwen3_1.7b_rlm values are its hidden-test scores (scoring/scores_test.json); the direct baseline's scores are in the scores files.",
       "weight": 0.2,
       "primary_metric": "accuracy",
       "metrics": {
@@ -29,12 +29,14 @@
           "type": "baseline"
         },
         "local_qwen3_1.7b_rlm": {
-          "type": "baseline"
+          "type": "proposed",
+          "accuracy": 23.3333,
+          "cost_ktokens_per_task": 2.3999
         }
       }
     },
     "oolong_aggregation": {
-      "description": "Linear aggregation over ~450 unlabelled questions (~10K tokens, longer than the 8K window): how many have a given semantic label (score 0.75^|error|), which label is the most / least common, or whether one label is more or less common than another (exact match); OOLONG trec_coarse question forms. Paper values (_paper_*) are Table 1, Qwen3-8B on OOLONG trec_coarse (131K tokens); the gym's setting is scaled (Qwen3-1.7B, 8K window, synthetic questions, ~10K tokens).",
+      "description": "Linear aggregation over ~450 unlabelled questions (~10K tokens, longer than the 8K window): how many have a given semantic label (score 0.75^|error|), which label is the most / least common, or whether one label is more or less common than another (exact match); OOLONG trec_coarse question forms. Paper values (_paper_*) are Table 1, Qwen3-8B on OOLONG trec_coarse (131K tokens); the gym's setting is scaled (Qwen3-1.7B, 8K window, synthetic questions, ~10K tokens). local_qwen3_1.7b_rlm values are its hidden-test scores (scoring/scores_test.json); the direct baseline's scores are in the scores files.",
       "weight": 0.4,
       "primary_metric": "accuracy",
       "metrics": {
@@ -66,12 +68,14 @@
           "type": "baseline"
         },
         "local_qwen3_1.7b_rlm": {
-          "type": "baseline"
+          "type": "proposed",
+          "accuracy": 36.2318,
+          "cost_ktokens_per_task": 159.6984
         }
       }
     },
     "oolong_pairs": {
-      "description": "Pairwise aggregation: list all user pairs satisfying a label-based condition over ~300 unlabelled questions from 100 users (the paper's 20 query structures); F1. Paper values (_paper_*) are Table 1, Qwen3-8B on OOLONG-Pairs; the gym's setting is scaled (Qwen3-1.7B, 8K window, synthetic questions, 100 users / 300 entries).",
+      "description": "Pairwise aggregation: list all user pairs satisfying a label-based condition over ~300 unlabelled questions from 100 users (the paper's 20 query structures); F1. Paper values (_paper_*) are Table 1, Qwen3-8B on OOLONG-Pairs; the gym's setting is scaled (Qwen3-1.7B, 8K window, synthetic questions, 100 users / 300 entries). local_qwen3_1.7b_rlm values are its hidden-test scores (scoring/scores_test.json); the direct baseline's scores are in the scores files.",
       "weight": 0.4,
       "primary_metric": "f1",
       "metrics": {
@@ -103,7 +107,9 @@
           "type": "baseline"
         },
         "local_qwen3_1.7b_rlm": {
-          "type": "baseline"
+          "type": "proposed",
+          "f1": 35.9686,
+          "cost_ktokens_per_task": 113.9575
         }
       }
     }

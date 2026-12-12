@@ -1,3 +1,5 @@
+> **Historical (written before the hardening iteration).** The current evaluation design, data, scores and known limits are in `HARDENING.md`, `briefing/evaluation.md` and `scoring/TARGETS.md`; statements below about metrics, data sizes and scores describe the earlier gym.
+
 # Progress
 
 ## What Works
