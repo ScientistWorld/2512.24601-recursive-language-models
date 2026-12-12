@@ -33,7 +33,7 @@ Language model systems are increasingly expected to work over long documents, co
 ## Task Families
 
 - **Single fact retrieval**: recover a hidden fact from a large collection of irrelevant text.
-- **Linear aggregation**: transform and aggregate entries spread across a long document, such as counting entries with a target property.
+- **Linear aggregation**: infer a semantic property of every entry spread across a long document and aggregate it (how many entries have a property, which property is most or least common, how two properties compare).
 - **Pairwise aggregation**: identify pairs of entries that jointly satisfy a property, requiring comparisons across many entry pairs.
 
 ## Success Criteria
@@ -44,7 +44,7 @@ A successful solution should:
 - Preserve specific facts instead of relying only on coarse summaries.
 - Aggregate information across the full input.
 - Improve substantially over a direct single-call baseline.
-- Report resource-use constraints so gains are interpreted under a fixed small-model budget.
+- Stay within the fixed small model, its context window and a usage budget; language-model usage is reported with every score.
 
 ---
 
@@ -89,35 +89,77 @@ Recursive Language Models (RLMs): an inference-time scaffold that treats the use
 
 # Evaluation
 
-This file defines the benchmark metrics and evaluation protocol without assuming any particular solution method.
+This file defines the benchmark harness, metrics and protocol without assuming any particular solution method.
 
-## Metrics
+## Methods
 
-**S-NIAH retrieval**: Accuracy is the fraction of examples where the system returns the hidden fact exactly or semantically equivalently. The full paper varies input length from 2^13 to 2^18 tokens; the local gym uses 30 generated instances across three length scales.
+A method is a script `scripts/methods/<name>.sh`. The evaluators find every such script and call it once per
+experiment:
 
-**OOLONG aggregation**: Numeric answers are scored as `100 * 0.75^abs(predicted - gold)`. Non-numeric answers are scored by exact match. The task requires information from all entries in a long document, so a partial reading strategy should not score well.
+    bash scripts/methods/<name>.sh <tasks.jsonl> <predictions.jsonl>
 
-**OOLONG-Pairs**: Pairwise answers are scored by F1 over canonical unordered user-ID pairs. Precision and recall are also reported to expose degenerate systems that over-predict or under-predict pairs.
+- `tasks.jsonl`: one JSON object per line, `{"id", "experiment", "context", "question"}`.
+- `predictions.jsonl`: the method writes one line `{"id": ..., "answer": "<string>"}` per task.
+- The environment variable `LM_SERVER_URL` points at the evaluator's language-model service. It is the only
+  language model available: Qwen3-1.7B with an 8,192-token window (prompt plus generated tokens per
+  request).
 
-**Constraint metrics**: Every scored experiment reports model size, generated token count, root model calls, sub-call count, and coverage. These metrics prevent improvements from being judged without regard to resource use or missing outputs.
+### LM service (JSON over HTTP, 127.0.0.1)
 
-## Reference Targets
+| Endpoint | Request | Response |
+|---|---|---|
+| `POST /v1/generate` | `messages` (chat) or `prompt` (raw text); `max_new_tokens` (default 256); `temperature` (default 0, greedy); `top_p`, `top_k`, `seed`; `top_logprobs` (0-20); `enable_thinking` (default false) | `text`, `prompt_tokens`, `completion_tokens`, `finish_reason`, optional `logprobs` |
+| `POST /v1/count` | `messages` or `prompt` | `prompt_tokens` (free) |
+| `GET /v1/info` | | model, window, budget, used units |
 
-The paper's main reported targets include:
+A request that does not fit the window gets HTTP 400. Usage is counted by the service in units of
+`prompt_tokens + 4 x completion_tokens`. Each (method, experiment) run has a budget of 1,500 thousand units
+per task; requests beyond it get HTTP 429.
 
-- **S-NIAH**: Figure 1 shows the target system maintaining near-perfect retrieval across the plotted long-context scales, while direct single-call prompting is unstable at long lengths.
-- **OOLONG, Qwen3-8B**: Table 1 reports 0.0 for direct prompting and 24.0 for the target system on `trec_coarse`.
-- **OOLONG-Pairs, Qwen3-8B**: Table 1 reports 0.1 F1 for direct prompting and 4.3 F1 for the target system.
+### Limits and failures
 
-The local reproduction uses Qwen3-1.7B and scaled synthetic datasets to fit the available compute budget. Scores are therefore not expected to match the full paper numerically, but they should preserve the same comparisons: the evaluated system should beat a direct single-call baseline while staying within the fixed model-size constraint.
+A run (method x experiment) **fails** if the method exits non-zero, misses a task, writes a duplicate or
+unknown id or a non-string answer, exhausts the usage budget, stalls (no LM request and no new output for
+an hour), or touches the hidden test directory. A failed run gets the worst value in every metric of that
+experiment: quality 0 and cost 1,500. Each method process is limited to 2 hours of CPU time and 4 GiB of
+address space. There is no wall-clock limit on LM time.
 
-## Evaluation Protocol
+## Experiments and metrics
 
-1. Run a candidate method to produce JSON result files under `checkpoints/` or another results directory.
-2. Run `scripts/evaluate.sh [results_dir]`.
-3. The evaluator reads method outputs, attaches trusted labels from `data/`, computes metrics, and writes `scoring/scores.json`.
-4. Compare primary metrics against the baseline rows and inspect constraint metrics for resource trade-offs.
-5. For train/test verification, use `scripts/evaluate_train.sh` and `scripts/evaluate_test.sh`; both evaluate existing method outputs and do not retrain a method.
+| Experiment | Primary metric | Per-task score |
+|---|---|---|
+| `sniah_retrieval` | `accuracy` | 1 if the 7-digit numbers in the answer are exactly the requested code |
+| `oolong_aggregation` | `accuracy` | count questions: `0.75^|predicted - gold|` (the last integer in the answer); label questions (most / least common): exact label, exactly one label named; comparison questions: exactly one of `more common` / `less common` / `same frequency` |
+| `oolong_pairs` | `f1` | F1 over unordered user-ID pairs |
+
+The primary metric is the mean per-task score x 100. Every experiment also reports
+`cost_ktokens_per_task`: the service's usage per task in thousands of units (lower is better). Both are
+recomputed by the evaluator from the raw answers and its own usage ledger; nothing the method writes
+besides the answer strings is read.
+
+Weights (`scoring/reference.json`): S-NIAH 0.2, OOLONG 0.4, OOLONG-Pairs 0.4. Coefficients: primary metric
++1.0, cost -0.1 (negative for lower-is-better). An overall comparison between methods sums, over experiments,
+`weight x coefficient x (value - reference value) / spread of that metric across methods`.
+
+## Splits
+
+- **Train** (`scripts/evaluate_train.sh`, also `scripts/evaluate.sh`): the visible tasks in `data/`
+  (`sniah.jsonl` 15, `oolong.jsonl` 24, `oolong_pairs.jsonl` 20), regenerated by `python data/generate.py`.
+  Writes `scoring/scores_train.json` (and `scoring/scores.json`).
+- **Test** (`scripts/evaluate_test.sh`, no arguments): held-out tasks generated in memory from a separate
+  question bank (30 / 48 / 40 tasks). Writes `scoring/scores_test.json`. The test inputs are handed to the
+  method in a temporary directory; answers never leave the evaluator.
+
+Both evaluators run every method found in `scripts/methods/`, keep each run's answers and logs under their
+runs directory (`checkpoints/train/`, `eval/test/runs/`), and with `--resume` reuse finished runs.
+
+## Reference targets
+
+The paper (Table 1, Qwen3-8B) reports 0.0 (base) vs 24.0 (paper's system) on OOLONG `trec_coarse` and
+0.1 vs 4.3 F1 on OOLONG-Pairs; Figure 1 shows near-perfect S-NIAH retrieval at short lengths. The gym
+is scaled (Qwen3-1.7B, 8K window, synthetic data), so numbers are not expected to match. The comparison
+that has to hold is that a long-context system beats the direct single-call baseline
+(`local_qwen3_1.7b_base`) on all three experiments under the same model and window.
 
 ---
 
@@ -1303,6 +1345,126 @@ The local reproduction uses Qwen3-1.7B and scaled synthetic datasets to fit the 
 - Final verification confirmed `core_claim_plus` as the accurate milestone.
 - Validated that method-agnostic docs, evaluation code, train/test artifacts, and download paths are suitable for a scaled local gym.
 - Documented that local reproduced method rows in `reference.json` are validator placeholders, while measured local results live in `scores.json`.
+
+</details>
+
+### Iteration 11: claude-opus-5-5 (hardener)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 1.5h | **GPU**: 0.1h
+- **Jobs**: 9 total (2 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-05-19 00:00] - method_runs
+- The RLM scaffold runs end-to-end on S-NIAH using Qwen3-1.7B.
+- Direct baseline scored 3.3333% accuracy on 30 S-NIAH instances; RLM scored 100.0% using the same model-size constraint.
+- A stricter audit found that S-NIAH alone is not enough for `core_claim`; the next job adds a non-retrieval OOLONG aggregation run and token-use scoring.
+
+### [2026-05-19 00:00] - method_runs
+- Continuation audit kept the milestone at `method_runs` because no OOLONG artifacts exist yet.
+- Fixed evaluation honesty by loading gold answers from `data/*.jsonl` instead of trusting checkpoint output fields.
+- Added root-call and sub-call counters for the next RLM run so recursive behavior and cost can be checked directly.
+
+### [2026-05-19 00:00] - method_runs
+- Job `d1befcf3-242` produced real OOLONG artifacts but did not support `core_claim`: baseline scored 0.0% and RLM also scored 0.0% on one aggregation task.
+- The RLM trace showed actual recursive sub-calls (49), but the sub-call counting protocol under-counted badly, predicting 123 instead of 854.
+- Tightened the next OOLONG run by using smaller chunks, explicit `COUNT=<integer>` replies, and Qwen thinking-text stripping before parsing.
+
+### [2026-05-19 00:00] - method_runs
+- Job `b883c2a8-332` confirmed the RLM now makes many recursive OOLONG sub-calls (290), but the root-generated sub-call prompt omitted the `COUNT=<integer>` output contract and the parser therefore accumulated 0.
+- Added a scaffold-level count-subcall contract for TREC/OOLONG chunks and trace samples of sub-call prompts/replies so the next run can audit the recursive classification behavior directly.
+
+### [2026-05-19 00:00] - method_runs
+- Job `aea98484-eed` improved the OOLONG failure from 0 to 287, but still missed the gold count 854 and does not support `core_claim`.
+- Trace samples showed the root-generated REPL code accidentally left `{target}` literal in the sub-call prompt, so sub-calls counted an unspecified class.
+- Patched the recursive sub-call wrapper to recover the quoted target from the original question and inject it into TREC/OOLONG count prompts.
+
+### [2026-05-19 00:00] - method_runs
+- Job `d5bfc1dc-20a` still under-counted OOLONG, predicting 274 versus gold 854 after target injection.
+- The failure is now a sub-call scale issue: Qwen3-1.7B tends to return about one location per 20-question chunk.
+- Added an additional recursive decomposition layer so large OOLONG count sub-calls split into 5-question child sub-calls before summing.
+
+### [2026-05-19 05:20] - method_runs
+- Job `6bbfa4bf-c32` ran successfully but over-counted OOLONG, predicting 2055 versus gold 854 after recursive splitting.
+- Trace samples showed instruction text leaking into sub-call instances and synthetic TREC templates with ambiguous answer-type cues.
+- Fixed the sub-call extraction filter, requested explicit label lists plus counts, and cleaned synthetic TREC templates so category labels match expected answer type.
+
+### [2026-05-19 05:32] - method_runs
+- Job `7e3a13d2-28e` improved the first OOLONG aggregation task to 795 versus gold 854 while the direct baseline remained at 0.0.
+- The result is still below `core_claim` because the paper's OOLONG numerical score remains effectively zero for a 59-count error.
+- Added indexed OOLONG selection for a small category spread and switched sub-calls to target-specific binary flags before count aggregation.
+
+### [2026-05-19 05:51] - method_runs
+- Job `f86dee8b-4b6` showed target-specific binary flags were worse: OOLONG predictions were 765/455/777 for gold 854/764/1111.
+- Reverted sub-call prompts to the better multiclass label-list contract.
+- Scaled the local OOLONG smoke context to about 10K estimated tokens after repeated full-size failures with Qwen3-1.7B; the task remains longer than the model window and keeps the recursive semantic aggregation procedure.
+
+### [2026-05-19 05:57] - method_runs
+- Job `3abd2ada-a16` did not support `core_claim`: on the scaled OOLONG task, RLM predicted 0 for gold 60 while the direct baseline also scored 0.0.
+- The trace showed the root model generated recursive chunking code, but its sub-call prompt omitted the literal `Target class:` marker and bypassed the enforced count contract.
+- Broadened OOLONG sub-call detection to recognize category-guide classification chunks and normalize them using the target recovered from the outer question.
+
+### [2026-05-19 06:02] - core_claim
+- Job `290d75d5-291` restored the non-retrieval core claim on the scaled OOLONG semantic aggregation task.
+- Direct Qwen3-1.7B baseline scored 0.0, while RLM predicted 63 for gold 60 and achieved 42.1875 OOLONG score with the same 1.7B model.
+- The trace shows the paper's recursive computation: root REPL code iterated over all entries, made 108 recursive sub-calls, classified chunks, and aggregated counts.
+
+### [2026-05-19 06:11] - core_claim_plus
+- Job `bf055687-998` expanded scaled OOLONG to all six count categories.
+- The direct baseline remained 0.0; RLM scored 17.3465 average with the same 1.7B model, showing a positive multi-category semantic aggregation result.
+- Results were uneven: location and entity were strong, numeric was positive, while description, abbreviation, and human exposed category-prompt weaknesses. Patched the wrapper to catch binary "`target` or other" prompts and tightened category definitions.
+
+### [2026-05-19 06:21] - core_claim_plus
+- Job `52780f38-412` confirmed the previous category-definition patch was a regression: baseline stayed 0.0, but RLM dropped to 4.4307 average on the six-category scaled OOLONG sweep.
+- The tighter "main information need" wording hurt location, numeric, and entity counts; the human trace still showed a one-line class-list `COUNT=` prompt bypassing normalization.
+- Restored the stronger answer-type label guidance and kept the useful broader detection for class-list count prompts before retrying the sweep.
+
+### [2026-05-19 06:30] - core_claim_plus
+- Job `19ed6cc0-11c` improved the six-category scaled OOLONG result beyond the previous best.
+- Direct Qwen3-1.7B baseline remained 0.0, while RLM scored 29.8465 average with 108.0 recursive sub-calls on average.
+- Added an OOLONG-Pairs secondary smoke job and fixed pairwise F1 normalization so structured user-ID pairs are scored as pair sets rather than comma-split text fragments.
+
+### [2026-05-19 06:39] - core_claim_plus
+- Job `abc40a1e-309` produced a positive OOLONG-Pairs smoke result: direct baseline F1 was 0.0 while RLM F1 was 22.9557 with 186 recursive sub-calls.
+- The same job regressed scaled OOLONG aggregation to 0.0 because pair-specific few-shot examples were included for all tasks and disrupted count-task root code generation.
+- Gated OOLONG-Pairs few-shot examples to pair tasks only before retrying the combined OOLONG plus OOLONG-Pairs sweep.
+
+### [2026-05-19 06:48] - core_claim_plus
+- Job `4ddd1e8c-b8c` restored a positive combined result: scaled OOLONG scored 22.4976 versus baseline 0.0, and OOLONG-Pairs kept F1 22.9557 versus baseline 0.0.
+- Artifact traces showed a remaining detector-order bug: count sub-calls containing `User:` rows and "user IDs" instructions were routed through the pairwise `USERS=` path, causing the count parser to accumulate user-ID digits.
+- Changed the recursive sub-call dispatcher so count contracts are detected before pair/user-set contracts, and excluded `COUNT=` prompts from the pair detector before retrying.
+
+### [2026-05-19 06:58] - core_claim_plus
+- Job `9153a167-88f` restored the best scaled OOLONG result: baseline remained 0.0 while RLM scored 29.8471 over six categories.
+- The same job regressed OOLONG-Pairs to F1 0.0 because explicit `USERS=` pair prompts were still caught by the count detector after recursive normalization.
+- Excluded `USERS=` and identify-users prompts from count routing and changed the next job to rerun only OOLONG-Pairs while preserving the good S-NIAH and OOLONG artifacts.
+
+### [2026-05-19 07:05] - core_claim_plus
+- Job `0dc57337-156` fixed the OOLONG-Pairs regression: direct Qwen3-1.7B baseline stayed at F1 0.0 while RLM reached F1 33.8679 with 352 recursive sub-calls.
+- The preserved main results remain valid: S-NIAH baseline 3.3333 versus RLM 100.0, and scaled OOLONG baseline 0.0 versus RLM 29.8471 across six categories.
+- The environment now reproduces the paper's recursive REPL computation on three local scaled settings: retrieval, linear semantic aggregation, and a quadratic pairwise smoke slice. BrowseComp, CodeQA, no-subcall ablations, and fine-tuned RLM rows are not reproduced.
+
+### [2026-05-19 10:11] - core_claim_plus
+- Final verification kept the milestone at `core_claim_plus`.
+- Cleaned method-agnostic documentation, removed the remaining `/shared/` portability reference, and made the top-level evaluator preserve arbitrary future method keys.
+- Re-ran `bash scripts/evaluate.sh checkpoints` and `python validate.py --compare`; both complete successfully.
+
+### [2026-05-19 10:16] - core_claim_plus
+- Conservatively downgraded the milestone from `majority` to `core_claim_plus` after a fidelity audit: the local gym supports the central RLM claim on multiple scaled settings, but it does not reproduce most paper tables or the fine-tuning result.
+- Added paper-style `rlm_query` / `rlm_query_batched` REPL handles while keeping the paper's evaluated max-depth-one child-call setting.
+- Aligned `scripts/baseline.sh` and `scripts/method.sh` with the scored local slices used in `scores.json`.
+
+### [2026-05-19 10:19] - core_claim_plus
+- Final verification confirmed `core_claim_plus` as the accurate milestone.
+- Validated that method-agnostic docs, evaluation code, train/test artifacts, and download paths are suitable for a scaled local gym.
+- Documented that local reproduced method rows in `reference.json` are validator placeholders, while measured local results live in `scores.json`.
+
+### [2026-12-12 19:00] - core_claim_plus
+- Hardening: the hidden test is now generated and scored only inside `eval/test/` (in-memory gold, evaluator-owned LM service and usage ledger, every method in `scripts/methods/` scored, failed runs worst-valued, `eval/test/` locked during runs, leftover method processes killed). Details and all shortcut results in `HARDENING.md`.
+- Final hidden test (S-NIAH / OOLONG / Pairs F1): reference RLM 23.33 / 36.23 / 35.97 vs direct baseline 6.67 / 12.50 / 0.35; LM-free keyword rules 10.0 / 20.8 / 16.0 and constant answers 10.0 / 20.9 / 14.8 rank below the reference.
+- Better variants exist (one call per entry scoring label words: Pairs +6.1; two-prompt vote: Pairs +14.4, paired z 6.1); the paper's no-sub-call ablation collapses to 0 / 6.3 / 0.
+- Milestone stays `core_claim_plus`: the core claim (recursive sub-calls over a REPL-held context beat direct prompting on retrieval, linear and pairwise aggregation) holds on three scaled settings; BrowseComp+, CodeQA, the paper's cost comparisons and the fine-tuning result are not reproduced.
 
 </details>
 
