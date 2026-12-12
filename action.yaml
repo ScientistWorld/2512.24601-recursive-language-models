@@ -5,4 +5,4 @@ action: submit
 gpus: 2
 test: false
 milestone: core_claim_plus
-notes: "Hardening check job, fourth attempt: the reference root ignored the old retrieval few-shot on keyed S-NIAH (0/30); retrieval example now mirrors keyed-code questions and Final=None is rejected. RLM-based runs cleared; baseline and shortcut runs resumed."
+notes: "Hardening check job, fifth attempt. Earlier attempts lost evaluators to the job OOM killer (two at once, while a no-sub-call variant ran Pairs). Fixes: 4 GiB address-space cap per method process, bounded predictions reading, single LM worker thread, memory monitor. GPU0 runs only the reference; GPU1 runs baseline and variants in workspace copies; a final resumed pass writes the score files."
