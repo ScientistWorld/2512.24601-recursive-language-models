@@ -20,7 +20,9 @@ until the code sets `Final` or the root writes FINAL(...).
 Scaffold choices of this reproduction (departures from the paper's generic
 prompt, kept because the 1.7B root model needs them):
   * few-shot examples of complete REPL programs for retrieval, counting and
-    pair queries (the pair example is shown only for pair queries);
+    pair queries (questions over unlabelled entries get the retrieval and
+    counting examples, plus the pair example for pair queries; other
+    questions get the retrieval example alone);
   * sub-calls whose prompt contains lines of `context` holding `Instance:`
     entries are treated as labelling requests: the scaffold re-splits them
     into child calls of at most 5 entries with a fixed label prompt, and
@@ -320,6 +322,7 @@ FEW_SHOT_BASE = [
                                                "Date: Jun 02, 2023 || User: 55120 || Instance: What color is a")},
     {"role": "assistant", "content": EX_COUNT_CODE},
 ]
+FEW_SHOT_RETRIEVAL = FEW_SHOT_BASE[:2]
 FEW_SHOT_PAIRS = [
     {"role": "user", "content": _example_user(EX_PAIRS_Q, 30500, 320,
                                                "Date: Feb 11, 2023 || User: 71834 || Instance: Who wrote the")},
@@ -419,7 +422,10 @@ class RLM:
             f"Context metadata: {len(lines)} lines. Beginning of context: {head!r}\n"
             "Write Python to inspect `context`. Keep printed output concise."
         )
-        few_shot = FEW_SHOT_BASE + (FEW_SHOT_PAIRS if "pairs of user ids" in question.lower() else [])
+        if "can be labelled" in question.lower():   # questions over unlabelled entries
+            few_shot = FEW_SHOT_BASE + (FEW_SHOT_PAIRS if "pairs of user ids" in question.lower() else [])
+        else:                                        # other questions: the retrieval example alone
+            few_shot = FEW_SHOT_RETRIEVAL
         base = [{"role": "system", "content": RLM_SYSTEM_PROMPT}, *few_shot,
                 {"role": "user", "content": user_content}]
         history: list[dict[str, str]] = []
