@@ -5,4 +5,4 @@ action: submit
 gpus: 2
 test: false
 milestone: core_claim_plus
-notes: "Probe job (train data only, ~1h): the full check run showed the 1.7B root writing keyword code instead of sub-calls on half the OOLONG tasks and the child labeller undercounting. This measures labeller accuracy (template vs head-noun questions; batch 5/20, log-prob, rules) and root-program correctness for 5 prompt variants with rule-labelled sub-calls, to fix the reference before the final check job."
+notes: "Combined job: train-data probe of the new reference pieces, then the full hardening check (reference alone on GPU0, baseline and variants on GPU1 copies, shortcuts on CPU, final resumed pass writes scores). Changes from the first probe: OOLONG now uses the paper trec_coarse question forms (count, most/least common, comparison) because pure counts at ~75 scored ~0 for any 1.7B labeller; reference child labelling is one call per entry (73% vs 57% on train)."
