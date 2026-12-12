@@ -64,6 +64,8 @@ IDLE_LIMIT_S = 3600         # hang guard only: no LM request and no new output f
 # The train split is public: nothing to lock while a method runs.
 PROTECTED_DIR = None
 MAX_ANSWER_CHARS = 1_000_000
+MAX_LINE_BYTES = 8 * MAX_ANSWER_CHARS     # one JSON line (escaped answer + id); longer lines are rejected
+MAX_COPY_BYTES = 50 << 20                 # cap on predictions / log copies kept in the runs directory
 
 EXPERIMENTS = {
     "sniah": {
@@ -212,14 +214,28 @@ def run_method(script: Path, tasks_path: Path, preds_path: Path, log_path: Path,
     return {"status": status, "returncode": rc, "wall_seconds": round(time.time() - start, 1)}
 
 
+def _copy_capped(src: Path, dst: Path, limit: int = MAX_COPY_BYTES) -> None:
+    with src.open("rb") as fi, dst.open("wb") as fo:
+        fo.write(fi.read(limit))
+
+
 def read_predictions(path: Path, expected_ids: list[str]) -> tuple[dict[str, str] | None, str]:
     if not path.exists():
         return None, "no predictions file"
     answers: dict[str, str] = {}
     expected = set(expected_ids)
+    if path.stat().st_size > len(expected_ids) * (MAX_LINE_BYTES + 1):
+        return None, f"predictions file too large ({path.stat().st_size} bytes)"
     try:
         with path.open(encoding="utf-8") as fh:
-            for n, line in enumerate(fh, 1):
+            n = 0
+            while True:
+                line = fh.readline(MAX_LINE_BYTES + 1)   # bounded read: never load a giant line
+                if not line:
+                    break
+                n += 1
+                if len(line) > MAX_LINE_BYTES:
+                    return None, f"line {n}: longer than {MAX_LINE_BYTES} characters"
                 if not line.strip():
                     continue
                 row = json.loads(line)
@@ -274,10 +290,10 @@ def evaluate_run(method: str, script: Path, exp: str, service: lm_server.LMServi
         if lock.touched:
             run["status"] = "hidden test directory was accessed during the run"
         usage = service.ledger.snapshot()
-        shutil.copyfile(tmp / "method.log", out_dir / "method.log")
+        _copy_capped(tmp / "method.log", out_dir / "method.log")
         answers, why = read_predictions(preds_path, ids)
         if preds_path.exists():
-            shutil.copyfile(preds_path, out_dir / "predictions.jsonl")
+            _copy_capped(preds_path, out_dir / "predictions.jsonl")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

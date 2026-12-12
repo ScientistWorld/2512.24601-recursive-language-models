@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -190,7 +191,9 @@ class LMService:
     def __init__(self, model_path: Path):
         self.backend = Backend(model_path)
         self.ledger = Ledger()
-        self.gpu_lock = threading.Lock()
+        # Every tokenizer / model call runs on one persistent worker thread (serialised, and the
+        # model never sees a fresh thread per HTTP request).
+        self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="lm-worker")
         service = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -228,8 +231,8 @@ class LMService:
                 led = service.ledger
                 try:
                     if path == "/v1/count":
-                        with service.gpu_lock:
-                            n = service.backend.count(service.backend.render(req))
+                        n = service.worker.submit(
+                            lambda: service.backend.count(service.backend.render(req))).result()
                         self._send(200, {"prompt_tokens": n})
                         return
                     if path != "/v1/generate":
@@ -246,9 +249,8 @@ class LMService:
                     if refuse:
                         self._send(429, {"error": "usage budget for this run is exhausted"})
                         return
-                    with service.gpu_lock:
-                        text = service.backend.render(req)
-                        result = service.backend.generate(text, req)
+                    result = service.worker.submit(
+                        lambda: service.backend.generate(service.backend.render(req), req)).result()
                     with led.lock:
                         led.calls += 1
                         led.prompt_tokens += result["prompt_tokens"]
@@ -280,3 +282,4 @@ class LMService:
     def stop(self):
         self.httpd.shutdown()
         self.httpd.server_close()
+        self.worker.shutdown(wait=False)

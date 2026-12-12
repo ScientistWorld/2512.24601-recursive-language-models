@@ -54,6 +54,7 @@ MAX_NEW_TOKENS_BASELINE = 1024
 REPL_OUTPUT_CHARS = 2000
 CHILD_BATCH = 5
 REPL_CPU_SECONDS = 120
+MAX_ANSWER_CHARS_OUT = 500_000
 
 LABELS = [
     "description and abstract concept",
@@ -214,7 +215,7 @@ import re
 # The question may describe the door in other words, so do not search for its exact phrase.
 # Keep every sentence that contains a candidate number and let a sub-call choose.
 sentences = re.split(r'(?<=[.!?])\s+', context)
-cands = [s.strip() for s in sentences if re.search(r'\d{6}', s)]
+cands = [s.strip() for s in sentences if re.search(r'\d{6,}', s)]
 print(len(cands), 'candidate sentences')
 listing = '\n'.join(f'{i+1}. {c}' for i, c in enumerate(cands))
 reply = llm_query(
@@ -222,7 +223,7 @@ reply = llm_query(
     '\n\nThe question may use different words for the same door or place. '
     'Which sentence answers the question? Reply with the number it gives and nothing else.',
     max_new_tokens=32)
-nums = re.findall(r'\d{6}', reply)
+nums = re.findall(r'\d{6,}', reply)
 Final = nums[0] if nums else reply.strip()
 print('answer:', Final)
 ```'''
@@ -535,7 +536,8 @@ def main(argv: list[str] | None = None) -> int:
                 except (LMError, Exception) as exc:  # noqa: BLE001
                     print(f"  ERROR on {task['id']}: {type(exc).__name__}: {exc}", flush=True)
                     traceback.print_exc()
-            out.write(json.dumps({"id": task["id"], "answer": str(answer)}, ensure_ascii=False) + "\n")
+            answer = str(answer)[:MAX_ANSWER_CHARS_OUT]   # a runaway Final must not void the whole file
+            out.write(json.dumps({"id": task["id"], "answer": answer}, ensure_ascii=False) + "\n")
             out.flush()
             print(f"[{i + 1}/{len(tasks)}] {task['id']} answer={str(answer)[:80]!r} {info} "
                   f"({time.time() - t0:.0f}s, lm_calls={lm.calls})", flush=True)
