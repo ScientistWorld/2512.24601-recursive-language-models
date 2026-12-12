@@ -5,4 +5,4 @@ action: submit
 gpus: 2
 test: false
 milestone: core_claim_plus
-notes: "Hardening check job, fifth attempt. Earlier attempts lost evaluators to the job OOM killer (two at once, while a no-sub-call variant ran Pairs). Fixes: 4 GiB address-space cap per method process, bounded predictions reading, single LM worker thread, memory monitor. GPU0 runs only the reference; GPU1 runs baseline and variants in workspace copies; a final resumed pass writes the score files."
+notes: "Probe job (train data only, ~1h): the full check run showed the 1.7B root writing keyword code instead of sub-calls on half the OOLONG tasks and the child labeller undercounting. This measures labeller accuracy (template vs head-noun questions; batch 5/20, log-prob, rules) and root-program correctness for 5 prompt variants with rule-labelled sub-calls, to fix the reference before the final check job."
