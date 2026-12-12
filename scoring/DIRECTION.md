@@ -1,23 +1,28 @@
 # Research Direction
 
 ## Research Problem
-How can LLMs process arbitrarily long inputs (10M+ tokens) without degrading in quality? The paper's core problem is context rot — as prompts grow longer, LLM quality degrades steeply. The question is: can we build a task-agnostic scaffolding that allows LLMs to maintain strong performance on long-context tasks?
+How can a language model answer questions over inputs far longer than its context window without losing
+quality? As prompts grow, single-call quality degrades steeply ("context rot"), and lossy compression
+discards details that later turn out to matter. The paper's question: is there a task-agnostic inference
+scaffold that keeps dense, fine-grained access to arbitrarily long inputs?
 
 ## Core Contribution
-Recursive Language Models (RLMs): an inference-time scaffold that treats the user prompt as an external REPL environment variable, allowing the LLM to programmatically examine, decompose, and recursively invoke itself on slices of the input. The key insight is that symbolic recursion over programmatic representations of the context — rather than direct context stuffing or lossy compression — enables dense, fine-grained access to arbitrarily long inputs.
+Recursive Language Models (RLMs): the prompt is not fed to the model; it is placed in an external
+programming environment that the model controls with code, and the model can recursively call a language
+model on pieces of the input it constructs programmatically.
 
 ## Approach Scope
-The scientist should focus on improving the RLM scaffold methodology. In-bounds approaches include:
-- Better prompting strategies for the root model to improve REPL usage and sub-call efficiency
-- Improved code execution strategies (chunking, batching, filtering) within the REPL
-- Better aggregation strategies for combining sub-call outputs
-- Alternative REPL environments or tool abstractions
-- Training/fine-tuning the root model to be a better RLM (using RLM trajectory data)
-- Reducing the number of LLM calls or improving the cost-quality tradeoff
-- Different strategies for when to use sub-calls vs. direct processing
+Improve the RLM scaffold under the fixed model and window. In bounds:
+- Better prompting of the root model (instructions, examples) so it writes correct programs over the input
+- Better sub-call design: what pieces to send, how to ask, how to parse and aggregate the replies
+- Chunking, batching, filtering and caching strategies; fewer or cheaper LM calls for the same quality
+- Deciding when to use sub-calls and when plain code suffices
+- Error recovery in the root loop (failed code, malformed replies, premature answers)
 
 ## Out of Bounds
-- Replacing the RLM scaffold with a fundamentally different approach (e.g., pure retrieval-augmented generation, context compression only, sliding window attention). The paper's thesis is that symbolic recursion over programmatic context is the right abstraction — switching paradigms sidesteps that thesis.
-- Using a model with a native context window larger than 32K tokens to bypass the recursion need. The point is to scale beyond the context window algorithmically.
-- Storing pre-computed answers or lookup tables for the test instances. The method must work on arbitrary inputs.
-- Modifying the evaluation metrics or dataset to make results look better without improving the actual methodology.
+- Replacing the scaffold with a fundamentally different paradigm (pure retrieval, summarization-only,
+  hand-written keyword classifiers that never use the model for meaning).
+- Any model other than the served Qwen3-1.7B, or bypassing the LM service and its usage ledger.
+- Fine-tuning the served model (the service is fixed; the paper's fine-tuning result is not part of this gym).
+- Stored answers, lookup tables of test content, or reading `eval/test/`.
+- Modifying `eval/` or the metrics.

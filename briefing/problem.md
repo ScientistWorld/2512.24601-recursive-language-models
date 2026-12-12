@@ -13,7 +13,7 @@ Language model systems are increasingly expected to work over long documents, co
 ## Task Families
 
 - **Single fact retrieval**: recover a hidden fact from a large collection of irrelevant text.
-- **Linear aggregation**: transform and aggregate entries spread across a long document, such as counting entries with a target property.
+- **Linear aggregation**: infer a semantic property of every entry spread across a long document and aggregate it (how many entries have a property, which property is most or least common, how two properties compare).
 - **Pairwise aggregation**: identify pairs of entries that jointly satisfy a property, requiring comparisons across many entry pairs.
 
 ## Success Criteria
@@ -24,4 +24,4 @@ A successful solution should:
 - Preserve specific facts instead of relying only on coarse summaries.
 - Aggregate information across the full input.
 - Improve substantially over a direct single-call baseline.
-- Report resource-use constraints so gains are interpreted under a fixed small-model budget.
+- Stay within the fixed small model, its context window and a usage budget; language-model usage is reported with every score.

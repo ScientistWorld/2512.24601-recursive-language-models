@@ -238,7 +238,7 @@ TEMPLATES: dict[str, list[str]] = {
     ],
 }
 
-HEAD_SHARE = 0.6
+HEAD_SHARE = 1.0   # every non-abbreviation entry needs the meaning of its head noun
 HEAD_NOUNS: dict[str, list[str]] = {
     "human being": ["cellist", "playwright", "admiral", "botanist", "jockey", "archbishop", "astronomer",
                     "magistrate", "tenor", "midwife", "monk", "duchess", "physician", "blacksmith"],

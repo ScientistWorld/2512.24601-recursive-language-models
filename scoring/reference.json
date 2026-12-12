@@ -34,7 +34,7 @@
       }
     },
     "oolong_aggregation": {
-      "description": "Linear aggregation: count the instances of one semantic label among ~450 unlabelled questions (~10K tokens, longer than the 8K window); score 0.75^|error|. Paper values (_paper_*) are Table 1, Qwen3-8B on OOLONG trec_coarse (131K tokens); the gym's setting is scaled (Qwen3-1.7B, 8K window, synthetic questions, ~10K tokens).",
+      "description": "Linear aggregation over ~450 unlabelled questions (~10K tokens, longer than the 8K window): how many have a given semantic label (score 0.75^|error|), which label is the most / least common, or whether one label is more or less common than another (exact match); OOLONG trec_coarse question forms. Paper values (_paper_*) are Table 1, Qwen3-8B on OOLONG trec_coarse (131K tokens); the gym's setting is scaled (Qwen3-1.7B, 8K window, synthetic questions, ~10K tokens).",
       "weight": 0.4,
       "primary_metric": "accuracy",
       "metrics": {

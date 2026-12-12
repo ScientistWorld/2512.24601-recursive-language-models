@@ -230,8 +230,11 @@ TEMPLATES: dict[str, list[str]] = {
 
 # Head-noun questions: the predicate says nothing about the label; only the
 # meaning of the head noun does (a person, a place, a thing, a number, an
-# explanation). HEAD_SHARE of the non-abbreviation entries use this form.
-HEAD_SHARE = 0.6
+# explanation). HEAD_SHARE of the non-abbreviation entries use this form. It is 1.0:
+# with templated wh-questions in the mix, keyword rules that never call a
+# language model labelled the templated part almost perfectly and outscored
+# LM labelling on the aggregate questions (HARDENING.md).
+HEAD_SHARE = 1.0
 HEAD_NOUNS: dict[str, list[str]] = {
     "human being": ["painter", "novelist", "senator", "astronaut", "chemist", "goalkeeper", "pianist",
                     "chef", "pharaoh", "journalist", "sculptor", "ballerina", "nurse", "detective"],

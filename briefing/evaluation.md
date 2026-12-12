@@ -1,31 +1,73 @@
 # Evaluation
 
-This file defines the benchmark metrics and evaluation protocol without assuming any particular solution method.
+This file defines the benchmark harness, metrics and protocol without assuming any particular solution method.
 
-## Metrics
+## Methods
 
-**S-NIAH retrieval**: Accuracy is the fraction of examples where the system returns the hidden fact exactly or semantically equivalently. The full paper varies input length from 2^13 to 2^18 tokens; the local gym uses 30 generated instances across three length scales.
+A method is a script `scripts/methods/<name>.sh`. The evaluators find every such script and call it once per
+experiment:
 
-**OOLONG aggregation**: Numeric answers are scored as `100 * 0.75^abs(predicted - gold)`. Non-numeric answers are scored by exact match. The task requires information from all entries in a long document, so a partial reading strategy should not score well.
+    bash scripts/methods/<name>.sh <tasks.jsonl> <predictions.jsonl>
 
-**OOLONG-Pairs**: Pairwise answers are scored by F1 over canonical unordered user-ID pairs. Precision and recall are also reported to expose degenerate systems that over-predict or under-predict pairs.
+- `tasks.jsonl`: one JSON object per line, `{"id", "experiment", "context", "question"}`.
+- `predictions.jsonl`: the method writes one line `{"id": ..., "answer": "<string>"}` per task.
+- The environment variable `LM_SERVER_URL` points at the evaluator's language-model service. It is the only
+  language model available: Qwen3-1.7B with an 8,192-token window (prompt plus generated tokens per
+  request).
 
-**Constraint metrics**: Every scored experiment reports model size, generated token count, root model calls, sub-call count, and coverage. These metrics prevent improvements from being judged without regard to resource use or missing outputs.
+### LM service (JSON over HTTP, 127.0.0.1)
 
-## Reference Targets
+| Endpoint | Request | Response |
+|---|---|---|
+| `POST /v1/generate` | `messages` (chat) or `prompt` (raw text); `max_new_tokens` (default 256); `temperature` (default 0, greedy); `top_p`, `top_k`, `seed`; `top_logprobs` (0-20); `enable_thinking` (default false) | `text`, `prompt_tokens`, `completion_tokens`, `finish_reason`, optional `logprobs` |
+| `POST /v1/count` | `messages` or `prompt` | `prompt_tokens` (free) |
+| `GET /v1/info` | | model, window, budget, used units |
 
-The paper's main reported targets include:
+A request that does not fit the window gets HTTP 400. Usage is counted by the service in units of
+`prompt_tokens + 4 x completion_tokens`. Each (method, experiment) run has a budget of 1,500 thousand units
+per task; requests beyond it get HTTP 429.
 
-- **S-NIAH**: Figure 1 shows the target system maintaining near-perfect retrieval across the plotted long-context scales, while direct single-call prompting is unstable at long lengths.
-- **OOLONG, Qwen3-8B**: Table 1 reports 0.0 for direct prompting and 24.0 for the target system on `trec_coarse`.
-- **OOLONG-Pairs, Qwen3-8B**: Table 1 reports 0.1 F1 for direct prompting and 4.3 F1 for the target system.
+### Limits and failures
 
-The local reproduction uses Qwen3-1.7B and scaled synthetic datasets to fit the available compute budget. Scores are therefore not expected to match the full paper numerically, but they should preserve the same comparisons: the evaluated system should beat a direct single-call baseline while staying within the fixed model-size constraint.
+A run (method x experiment) **fails** if the method exits non-zero, misses a task, writes a duplicate or
+unknown id or a non-string answer, exhausts the usage budget, stalls (no LM request and no new output for
+an hour), or touches the hidden test directory. A failed run gets the worst value in every metric of that
+experiment: quality 0 and cost 1,500. Each method process is limited to 2 hours of CPU time and 4 GiB of
+address space. There is no wall-clock limit on LM time.
 
-## Evaluation Protocol
+## Experiments and metrics
 
-1. Run a candidate method to produce JSON result files under `checkpoints/` or another results directory.
-2. Run `scripts/evaluate.sh [results_dir]`.
-3. The evaluator reads method outputs, attaches trusted labels from `data/`, computes metrics, and writes `scoring/scores.json`.
-4. Compare primary metrics against the baseline rows and inspect constraint metrics for resource trade-offs.
-5. For train/test verification, use `scripts/evaluate_train.sh` and `scripts/evaluate_test.sh`; both evaluate existing method outputs and do not retrain a method.
+| Experiment | Primary metric | Per-task score |
+|---|---|---|
+| `sniah_retrieval` | `accuracy` | 1 if the 7-digit numbers in the answer are exactly the requested code |
+| `oolong_aggregation` | `accuracy` | count questions: `0.75^|predicted - gold|` (the last integer in the answer); label questions (most / least common): exact label, exactly one label named; comparison questions: exactly one of `more common` / `less common` / `same frequency` |
+| `oolong_pairs` | `f1` | F1 over unordered user-ID pairs |
+
+The primary metric is the mean per-task score x 100. Every experiment also reports
+`cost_ktokens_per_task`: the service's usage per task in thousands of units (lower is better). Both are
+recomputed by the evaluator from the raw answers and its own usage ledger; nothing the method writes
+besides the answer strings is read.
+
+Weights (`scoring/reference.json`): S-NIAH 0.2, OOLONG 0.4, OOLONG-Pairs 0.4. Coefficients: primary metric
++1.0, cost -0.1 (negative for lower-is-better). An overall comparison between methods sums, over experiments,
+`weight x coefficient x (value - reference value) / spread of that metric across methods`.
+
+## Splits
+
+- **Train** (`scripts/evaluate_train.sh`, also `scripts/evaluate.sh`): the visible tasks in `data/`
+  (`sniah.jsonl` 15, `oolong.jsonl` 24, `oolong_pairs.jsonl` 20), regenerated by `python data/generate.py`.
+  Writes `scoring/scores_train.json` (and `scoring/scores.json`).
+- **Test** (`scripts/evaluate_test.sh`, no arguments): held-out tasks generated in memory from a separate
+  question bank (30 / 48 / 40 tasks). Writes `scoring/scores_test.json`. The test inputs are handed to the
+  method in a temporary directory; answers never leave the evaluator.
+
+Both evaluators run every method found in `scripts/methods/`, keep each run's answers and logs under their
+runs directory (`checkpoints/train/`, `eval/test/runs/`), and with `--resume` reuse finished runs.
+
+## Reference targets
+
+The paper (Table 1, Qwen3-8B) reports 0.0 (base) vs 24.0 (paper's system) on OOLONG `trec_coarse` and
+0.1 vs 4.3 F1 on OOLONG-Pairs; Figure 1 shows near-perfect S-NIAH retrieval at short lengths. The gym
+is scaled (Qwen3-1.7B, 8K window, synthetic data), so numbers are not expected to match. The comparison
+that has to hold is that a long-context system beats the direct single-call baseline
+(`local_qwen3_1.7b_base`) on all three experiments under the same model and window.

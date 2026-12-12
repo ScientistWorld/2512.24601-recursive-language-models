@@ -32,7 +32,13 @@ prompt, kept because the 1.7B root model needs them):
     entry with its own child call (fixed label prompt with one example per
     label; the LM's next-token log-probabilities pick one of six option
     letters) and returns LABELS=/COUNT=/USERS= in the format the caller
-    asked for.
+    asked for;
+  * a literal FINAL(...) is accepted only from a response without code: when
+    the root writes code and FINAL(...) together, the FINAL was composed before
+    the code's output existed (the 1.7B root then copies the label from its
+    few-shot example), so the root is shown the output and answers next turn
+    (once per task).
+    `Final` set by code and FINAL_VAR are read after execution as in the paper.
 
 Baseline: one direct call with as much of the document as fits in the window
 (question before and after the document).
@@ -506,6 +512,7 @@ class RLM:
                 {"role": "user", "content": user_content}]
         history: list[dict[str, str]] = []
         response = ""
+        early_final = None
         for _ in range(self.max_iterations):
             stats["iterations"] += 1
             messages, max_new = self._fit(base, history)
@@ -519,8 +526,7 @@ class RLM:
             if self.verbose:
                 print(f"    [iter {stats['iterations']}] code={len(code_blocks)} sub_calls={stats['sub_calls']} "
                       f"stdout={stdout.strip()[:300]!r}", flush=True)
-                if stats["iterations"] == 1 or not code_blocks:
-                    print("      response: " + response[:700].replace("\n", "\n      "), flush=True)
+                print("      response: " + response[:1500].replace("\n", "\n      "), flush=True)
             if "Final" in repl_env and repl_env["Final"] is None:
                 repl_env.pop("Final")
                 stdout += "\n[Final is None: it must hold the answer string. Continue.]"
@@ -529,14 +535,22 @@ class RLM:
             final_type, final_value = find_final_answer(response)
             if final_type == "FINAL_VAR" and final_value in repl_env:
                 return str(repl_env[final_value]), stats
-            if final_type == "FINAL":
+            if final_type == "FINAL" and (not code_blocks or early_final is not None):
                 return final_value, stats
+            note = ""
+            if final_type == "FINAL":
+                # A literal FINAL(...) written next to code was composed before that code's output
+                # existed; the root has to read the output first and answer in its next turn
+                # (once per task: a second FINAL is accepted, so the check cannot loop).
+                early_final = final_value
+                note = ("[Your FINAL(...) was not accepted: it was written before this output existed. "
+                        "Read the output above, then give the answer.]\n\n")
             if not code_blocks:
                 stdout = "[ERROR: response did not contain a ```repl code block. Write executable Python.]"
             history.append({"role": "assistant", "content": response})
             history.append({"role": "user", "content": f"[REPL Output]:\n{stdout.strip()[:REPL_OUTPUT_CHARS]}\n\n"
-                                                       "Continue. Set `Final` when you have the answer."})
-        return response.strip(), stats
+                                                       f"{note}Continue. Set `Final` when you have the answer."})
+        return (early_final if early_final is not None else response.strip()), stats
 
 
 # =============================================================================

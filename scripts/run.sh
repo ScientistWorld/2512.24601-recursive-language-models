@@ -3,13 +3,13 @@
 #
 #   CPU, first:  LM-free shortcuts through the real hidden-test evaluator.
 #   GPU 0:       the reference RLM alone, hidden test then train, through the real evaluators;
-#                then the second sampled-root seed variant.
-#   GPU 1:       two streams, each through its own copy of the workspace (own eval/test lock):
-#                  A: the direct baseline (test, train), then reference variants
-#                  B: train-data probe (labeller accuracy, root programs), then more variants
+#                then the sampled-root seed variants and the batch5 variant (hidden test).
+#   GPU 1:       one stream through a copy of the workspace (own eval/test lock): labeller probe,
+#                the direct baseline (test, train), then the other reference variants (hidden test).
 #   End:         baseline runs are copied into the real runs directories and the real evaluators
 #                make a final pass over scripts/methods/ (everything resumed) ->
 #                scoring/scores_test.json, scoring/scores_train.json; hardening/analyze.py.
+# Only two evaluators run at a time (three exceeded the node memory in earlier jobs).
 # A memory monitor logs the largest processes every 30 s to hardening/results/mem.log.
 set -uo pipefail
 cd /home/user
@@ -38,7 +38,7 @@ for f in hardening/methods/shortcuts/sc_*.sh; do
 done
 chmod u+rwx eval/test 2>/dev/null || true
 
-# ---- GPU 1 streams, each through its own workspace copy
+# ---- GPU 1 stream through its own workspace copy
 make_copy() {
     local ws="tmp/$1"
     chmod -R u+rwx "$ws" 2>/dev/null || true
@@ -53,34 +53,25 @@ run_copy() {   # run_copy <ws> <test|train> <name> <script-in-copy> <runs-dir> <
     python "$ws/eval/$2/evaluate.py" --methods-dir "$(one_method_dir "$3" "/home/user/$ws/$4")" \
         --runs-dir "$5" --output "$6" --resume
 }
-make_copy ws1; make_copy ws2
+make_copy ws1
 (
   export LM_DEVICE=cuda:1
+  echo "--- [gpu1:ws1] labeller probe $(date)"
+  [ -f hardening/probe/results/labels.json ] || \
+      python tmp/ws1/hardening/probe/probe.py labels /home/user/hardening/probe/results/labels.json
   run_copy ws1 test local_qwen3_1.7b_base scripts/methods/local_qwen3_1.7b_base.sh \
       /home/user/hardening/runs/base_test /home/user/tmp/job/base_test.json
   run_copy ws1 train local_qwen3_1.7b_base scripts/methods/local_qwen3_1.7b_base.sh \
       /home/user/hardening/runs/base_train /home/user/tmp/job/base_train.json
-  for n in v_word_choice v_no_subcalls v_paper_subcalls; do
+  for n in v_word_choice v_vote v_no_subcalls v_paper_subcalls; do
       run_copy ws1 test "$n" "hardening/methods/variants/$n.sh" /home/user/hardening/runs/test \
           "/home/user/hardening/results/${n}_test.json"
   done
   echo "--- [gpu1:ws1] done $(date)"
 ) > hardening/results/gpu1a.log 2>&1 &
 GPU1A=$!
-(
-  export LM_DEVICE=cuda:1
-  echo "--- [gpu1:ws2] probe $(date)"
-  python tmp/ws2/hardening/probe/probe.py labels /home/user/hardening/probe/results/labels.json
-  python tmp/ws2/hardening/probe/probe.py roots /home/user/hardening/probe/results/roots.json REF
-  for n in v_batch5 v_big_chunks v_seed1; do
-      run_copy ws2 test "$n" "hardening/methods/variants/$n.sh" /home/user/hardening/runs/test \
-          "/home/user/hardening/results/${n}_test.json"
-  done
-  echo "--- [gpu1:ws2] done $(date)"
-) > hardening/results/gpu1b.log 2>&1 &
-GPU1B=$!
 
-# ---- GPU 0: the reference alone
+# ---- GPU 0: the reference alone, then seed / batch variants
 (
   export LM_DEVICE=cuda:0
   RLM_ONLY="$(one_method_dir local_qwen3_1.7b_rlm /home/user/scripts/methods/local_qwen3_1.7b_rlm.sh)"
@@ -89,14 +80,17 @@ GPU1B=$!
   python eval/test/evaluate.py --methods-dir "$RLM_ONLY" --output tmp/job/rlm_only_test.json --resume
   echo "--- [gpu0] reference, train $(date)"
   python eval/train/evaluate.py --methods-dir "$RLM_ONLY" --output tmp/job/rlm_only_train.json --resume
-  echo "--- [gpu0] v_seed2 (after the reference) $(date)"
-  python eval/test/evaluate.py --methods-dir "$(one_method_dir v_seed2 /home/user/hardening/methods/variants/v_seed2.sh)" \
-      --runs-dir hardening/runs/test --output hardening/results/v_seed2_test.json --resume
+  for n in v_seed1 v_seed2 v_batch5; do
+      echo "--- [gpu0] $n (after the reference) $(date)"
+      chmod u+rwx eval/test 2>/dev/null || true
+      python eval/test/evaluate.py --methods-dir "$(one_method_dir "$n" "/home/user/hardening/methods/variants/$n.sh")" \
+          --runs-dir hardening/runs/test --output "hardening/results/${n}_test.json" --resume
+  done
   echo "--- [gpu0] done $(date)"
 ) > hardening/results/gpu0.log 2>&1 &
 GPU0=$!
 
-wait $GPU0; wait $GPU1A; wait $GPU1B
+wait $GPU0; wait $GPU1A
 chmod u+rwx eval/test 2>/dev/null || true
 
 # ---- final pass: baseline runs into the real runs dirs, then every method resumed

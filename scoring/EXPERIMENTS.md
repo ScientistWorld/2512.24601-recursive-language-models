@@ -1,23 +1,28 @@
 # Experiment Overview
 
-This file describes, at a high level, what each experiment in `scores.json` is trying to establish.
-Future scientist agents should understand what each experiment is about WITHOUT learning the paper's method.
+What each experiment in `scores_train.json` / `scores_test.json` is trying to establish. All three use the
+same small language model with an 8K-token window, served by the evaluator; every input is longer than
+what that model can read in one request (S-NIAH up to 16x longer).
 
 ## sniah_retrieval
-Tests whether the system can retrieve a specific hidden fact embedded in a large corpus of unrelated text
-at multiple length scales. Information density scales O(1) with input length — this is the simplest
-long-context task. A strong system should find the needle regardless of haystack size.
-Scores also report model size so improvements are interpreted under a fixed small-model budget.
+Can the system find one specific fact in a very long document? Each document (8K, 32K or 128K tokens of
+unrelated text) hides 16 access codes, each tied to a different object. The question describes the target
+object in different words than the document does, so exact phrase matching is not enough and the other
+codes act as decoys. Information needed per question is constant as the document grows.
 
 ## oolong_aggregation
-Tests whether the system can semantically transform and aggregate entries across a large document
-(local reproduced setting: scaled ~40K characters, still longer than the model window). Requires
-processing every entry to produce an aggregate answer, such as counting how many entries belong to
-a category. Scales O(N) in processing complexity — harder than retrieval. Scores also report model
-size and resource-use counters so improvements are interpreted under a fixed small-model budget.
+Can the system answer a question whose answer depends on the meaning of every entry in a long list? Each
+document holds ~450 short questions written by users; each entry belongs to one of six semantic categories
+that are not given and must be inferred from what the entry asks for. The questions ask how many entries
+belong to a category, which category is the most or least common, or whether one category is more or less
+common than another. Work needed grows linearly with the document.
 
 ## oolong_pairs
-Tests whether the system can solve pairwise aggregation tasks that require considering all pairs of
-entries in a document (~32K characters). Requires O(N^2) processing — the hardest benchmark.
-A strong system should identify which pairs satisfy a property without exhaustively checking them manually.
-Scores also report model size so improvements are interpreted under a fixed small-model budget.
+Can the system answer a question that relates entries to each other across the whole document? Each
+document holds ~300 entries from 100 users; the question asks for every pair of users whose entries
+jointly satisfy a category-based condition (some conditions also involve dates). The answer set depends
+on every user's full set of entries.
+
+## Cost (all experiments)
+Every experiment also reports `cost_ktokens_per_task`, the language-model usage counted by the evaluator.
+It keeps improvements honest about compute: a gain bought with much more model usage is not free.
