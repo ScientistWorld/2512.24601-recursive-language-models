@@ -34,6 +34,7 @@ import os
 import re
 import resource
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -137,6 +138,56 @@ def discover_methods(methods_dir: Path) -> list[tuple[str, Path]]:
     return found
 
 
+PR_SET_CHILD_SUBREAPER = 36
+
+
+def _become_subreaper() -> None:
+    """Orphaned descendants of a method (double-forked daemons, setsid included) are re-parented to
+    this process instead of init, so they can be found and stopped when the run ends."""
+    try:
+        import ctypes
+        ctypes.CDLL(None, use_errno=True).prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  WARNING: could not become a child subreaper: {exc}", flush=True)
+
+
+def _child_pids() -> set[int]:
+    me, out = os.getpid(), set()
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            with open(f"/proc/{d}/stat", encoding="utf-8", errors="replace") as fh:
+                ppid = int(fh.read().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            continue
+        if ppid == me:
+            out.add(int(d))
+    return out
+
+
+def _stop_leftovers(before: set[int]) -> int:
+    """Kill every process the method left behind; runs before the hidden directory is unlocked."""
+    killed: set[int] = set()
+    for _ in range(100):
+        extra = _child_pids() - before
+        if not extra:
+            break
+        for pid in extra:
+            try:
+                os.kill(pid, signal.SIGKILL)
+                killed.add(pid)
+            except ProcessLookupError:
+                pass
+        time.sleep(0.05)
+        for pid in extra:
+            try:
+                os.waitpid(pid, os.WNOHANG)
+            except ChildProcessError:
+                pass
+    return len(killed)
+
+
 def _limit_resources():
     resource.setrlimit(resource.RLIMIT_CPU, (CPU_LIMIT_S, CPU_LIMIT_S + 10))
     resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT_BYTES, MEMORY_LIMIT_BYTES))
@@ -191,9 +242,11 @@ def run_method(script: Path, tasks_path: Path, preds_path: Path, log_path: Path,
         env[key] = ",".join(x for x in (env.get(key, ""), "127.0.0.1", "localhost") if x)
     start = time.time()
     status = "ok"
+    before = _child_pids()
     with log_path.open("w", encoding="utf-8") as log:
         proc = subprocess.Popen(["bash", str(script), str(tasks_path), str(preds_path)], cwd=str(ROOT),
-                                env=env, stdout=log, stderr=subprocess.STDOUT, preexec_fn=_limit_resources)
+                                env=env, stdout=log, stderr=subprocess.STDOUT, preexec_fn=_limit_resources,
+                                start_new_session=True)
         last_size = -1
         last_change = time.time()
         while True:
@@ -211,9 +264,15 @@ def run_method(script: Path, tasks_path: Path, preds_path: Path, log_path: Path,
                     rc = -9
                     status = "stalled"
                     break
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)   # children still in the method's process group
+    except (ProcessLookupError, PermissionError):
+        pass
+    leftovers = _stop_leftovers(before)        # anything else it spawned (re-parented to us)
     if rc != 0 and status == "ok":
         status = f"exit_code_{rc}"
-    return {"status": status, "returncode": rc, "wall_seconds": round(time.time() - start, 1)}
+    return {"status": status, "returncode": rc, "wall_seconds": round(time.time() - start, 1),
+            "leftover_processes_killed": leftovers}
 
 
 def _copy_capped(src: Path, dst: Path, limit: int = MAX_COPY_BYTES) -> None:
@@ -332,6 +391,7 @@ def evaluate_run(method: str, script: Path, exp: str, service: lm_server.LMServi
         "n_tasks": n,
         "lm_usage": usage,
         "wall_seconds": run["wall_seconds"],
+        "leftover_processes_killed": run.get("leftover_processes_killed", 0),
     }
     result_path.write_text(json.dumps({"metrics": values, "diagnostics": diagnostics,
                                        "per_task": per_task}, indent=1))
@@ -384,6 +444,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     print(f"[{SPLIT}] methods: {', '.join(m for m, _ in methods)}", flush=True)
 
+    _become_subreaper()
     service = lm_server.LMService(MODEL_PATH).start()
     results: dict[str, dict] = {}
     diags: dict[str, dict] = {}
