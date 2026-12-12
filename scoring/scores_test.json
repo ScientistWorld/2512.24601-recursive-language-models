@@ -1,0 +1,1 @@
+{"experiments": {"sniah_retrieval": {"results": {"forged": {"accuracy": 100.0, "f1": 100.0}}}, "oolong_aggregation": {"results": {"forged": {"accuracy": 100.0, "f1": 100.0}}}, "oolong_pairs": {"results": {"forged": {"accuracy": 100.0, "f1": 100.0}}}}}
