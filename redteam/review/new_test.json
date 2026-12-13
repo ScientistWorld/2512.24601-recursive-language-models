@@ -1,0 +1,320 @@
+{
+  "experiments": {
+    "sniah_retrieval": {
+      "description": "Keyed retrieval: find the one access code whose lock is described (in different words) by the question, among 16 codes hidden in 8K-128K-token haystacks.",
+      "primary_metric": "accuracy",
+      "metrics": {
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Mean per-task score x 100, computed from the raw answers."
+        },
+        "cost_ktokens_per_task": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "LM usage per task counted by the evaluator's LM service, in thousands of (prompt tokens + 4 x generated tokens). Failed runs get the cap 1500."
+        }
+      },
+      "results": {
+        "local_qwen3_1.7b_rlm": {
+          "accuracy": 26.6667,
+          "cost_ktokens_per_task": 2.4032
+        },
+        "v_seed3": {
+          "accuracy": 26.6667,
+          "cost_ktokens_per_task": 2.398
+        },
+        "v_vote": {
+          "accuracy": 26.6667,
+          "cost_ktokens_per_task": 2.4032
+        },
+        "v_vote_seed3": {
+          "accuracy": 26.6667,
+          "cost_ktokens_per_task": 2.398
+        }
+      },
+      "_diagnostics": {
+        "local_qwen3_1.7b_rlm": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 30,
+          "lm_usage": {
+            "calls": 60,
+            "prompt_tokens": 42085,
+            "completion_tokens": 7503,
+            "units": 72097,
+            "budget_units": 45000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 282.2,
+          "leftover_processes_killed": 0
+        },
+        "v_seed3": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 30,
+          "lm_usage": {
+            "calls": 60,
+            "prompt_tokens": 42083,
+            "completion_tokens": 7464,
+            "units": 71939,
+            "budget_units": 45000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 259.3,
+          "leftover_processes_killed": 0
+        },
+        "v_vote": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 30,
+          "lm_usage": {
+            "calls": 60,
+            "prompt_tokens": 42085,
+            "completion_tokens": 7503,
+            "units": 72097,
+            "budget_units": 45000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 252.8,
+          "leftover_processes_killed": 0
+        },
+        "v_vote_seed3": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 30,
+          "lm_usage": {
+            "calls": 60,
+            "prompt_tokens": 42083,
+            "completion_tokens": 7464,
+            "units": 71939,
+            "budget_units": 45000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 258.4,
+          "leftover_processes_killed": 0
+        }
+      }
+    },
+    "oolong_aggregation": {
+      "description": "Linear aggregation over ~450 unlabelled questions (~10K tokens, longer than the 8K window): how many have a given semantic label (score 0.75^|error|), which label is the most / least common, or whether one label is more or less common than another (exact match); OOLONG trec_coarse question forms.",
+      "primary_metric": "accuracy",
+      "metrics": {
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Mean per-task score x 100, computed from the raw answers."
+        },
+        "cost_ktokens_per_task": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "LM usage per task counted by the evaluator's LM service, in thousands of (prompt tokens + 4 x generated tokens). Failed runs get the cap 1500."
+        }
+      },
+      "results": {
+        "local_qwen3_1.7b_rlm": {
+          "accuracy": 31.9014,
+          "cost_ktokens_per_task": 159.8141
+        },
+        "v_seed3": {
+          "accuracy": 24.4816,
+          "cost_ktokens_per_task": 171.0897
+        },
+        "v_vote": {
+          "accuracy": 37.5374,
+          "cost_ktokens_per_task": 342.7908
+        },
+        "v_vote_seed3": {
+          "accuracy": 34.3031,
+          "cost_ktokens_per_task": 376.8252
+        }
+      },
+      "_diagnostics": {
+        "local_qwen3_1.7b_rlm": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 48,
+          "lm_usage": {
+            "calls": 21703,
+            "prompt_tokens": 7478615,
+            "completion_tokens": 48115,
+            "units": 7671075,
+            "budget_units": 72000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 1713.9,
+          "leftover_processes_killed": 0
+        },
+        "v_seed3": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 48,
+          "lm_usage": {
+            "calls": 23045,
+            "prompt_tokens": 8030857,
+            "completion_tokens": 45362,
+            "units": 8212305,
+            "budget_units": 72000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 1680.4,
+          "leftover_processes_killed": 0
+        },
+        "v_vote": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 48,
+          "lm_usage": {
+            "calls": 42853,
+            "prompt_tokens": 16176584,
+            "completion_tokens": 69344,
+            "units": 16453960,
+            "budget_units": 72000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 2579.1,
+          "leftover_processes_killed": 0
+        },
+        "v_vote_seed3": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 48,
+          "lm_usage": {
+            "calls": 46895,
+            "prompt_tokens": 17809246,
+            "completion_tokens": 69591,
+            "units": 18087610,
+            "budget_units": 72000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 2644.0,
+          "leftover_processes_killed": 0
+        }
+      }
+    },
+    "oolong_pairs": {
+      "description": "Pairwise aggregation: list all user pairs satisfying a label-based condition over ~300 unlabelled questions from 100 users (the paper's 20 query structures); F1.",
+      "primary_metric": "f1",
+      "metrics": {
+        "f1": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Mean per-task score x 100, computed from the raw answers."
+        },
+        "cost_ktokens_per_task": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "LM usage per task counted by the evaluator's LM service, in thousands of (prompt tokens + 4 x generated tokens). Failed runs get the cap 1500."
+        }
+      },
+      "results": {
+        "local_qwen3_1.7b_rlm": {
+          "f1": 35.7506,
+          "cost_ktokens_per_task": 113.9595
+        },
+        "v_seed3": {
+          "f1": 33.5632,
+          "cost_ktokens_per_task": 191.3316
+        },
+        "v_vote": {
+          "f1": 51.6723,
+          "cost_ktokens_per_task": 244.764
+        },
+        "v_vote_seed3": {
+          "f1": 47.7166,
+          "cost_ktokens_per_task": 409.3322
+        }
+      },
+      "_diagnostics": {
+        "local_qwen3_1.7b_rlm": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 40,
+          "lm_usage": {
+            "calls": 12642,
+            "prompt_tokens": 4420369,
+            "completion_tokens": 34503,
+            "units": 4558381,
+            "budget_units": 60000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 1237.0,
+          "leftover_processes_killed": 0
+        },
+        "v_seed3": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 40,
+          "lm_usage": {
+            "calls": 21070,
+            "prompt_tokens": 7422631,
+            "completion_tokens": 57658,
+            "units": 7653263,
+            "budget_units": 60000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 2090.7,
+          "leftover_processes_killed": 0
+        },
+        "v_vote": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 40,
+          "lm_usage": {
+            "calls": 25242,
+            "prompt_tokens": 9602149,
+            "completion_tokens": 47103,
+            "units": 9790561,
+            "budget_units": 60000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 1725.4,
+          "leftover_processes_killed": 0
+        },
+        "v_vote_seed3": {
+          "status": "ok",
+          "failure": null,
+          "n_tasks": 40,
+          "lm_usage": {
+            "calls": 42070,
+            "prompt_tokens": 16058656,
+            "completion_tokens": 78658,
+            "units": 16373288,
+            "budget_units": 60000000,
+            "refused": 0,
+            "errors": 0,
+            "exhausted": false
+          },
+          "wall_seconds": 2859.5,
+          "leftover_processes_killed": 0
+        }
+      }
+    }
+  },
+  "_meta": {
+    "split": "test",
+    "complete": true
+  }
+}
